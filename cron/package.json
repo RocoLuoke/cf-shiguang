@@ -1,0 +1,1 @@
+{"name":"shiguang-cron","private":true,"scripts":{"check":"node --check worker.js && node test/worker.test.mjs"},"type":"module"}

@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>拾光订阅提醒 · 折射每一个到期日</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect x=%2712%27 y=%274%27 width=%2740%27 height=%277%27 rx=%273.5%27 fill=%27%23e2c69a%27/%3E%3Cpath d=%27M17 11h30c0 10-8 14-15 21-7-7-15-11-15-21Z%27 fill=%27none%27 stroke=%27%238fbdb9%27 stroke-width=%272%27/%3E%3Cpath d=%27M17 53h30c0-10-8-14-15-21-7 7-15 11-15 21Z%27 fill=%27none%27 stroke=%27%238fbdb9%27 stroke-width=%272%27/%3E%3Cpath d=%27M23 15h18c0 6-4 9-9 13-5-4-9-7-9-13Z%27 fill=%27%23eed9ab%27/%3E%3Crect x=%2712%27 y=%2753%27 width=%2740%27 height=%277%27 rx=%273.5%27 fill=%27%23e2c69a%27/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="/assets/wave-desktop.webp?v=64c3e046" media="(min-width:641px)" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/wave-mobile.webp?v=b332f8a2" media="(max-width:640px)" fetchpriority="high">
+<style>
+/* 拾光 v2.9 — 海浪资产 + 手工沙漏；全透明液态玻璃一致性：卡片/搜索/按钮均透海浪，减少透明度时回落实色 */
+:root{
+  --ink:#1A1A1A; --muted:#334743; --line:rgba(26,26,26,.12);
+  --done:#8E8E93;
+  --delete:#FF3B30; --error:var(--ink); --blue:#007AFF;
+  /* 原型整页：白透分组卡（海浪透出、白面承载内容）；概览/节点/类型选中蓝框 #007AFF 2px+黑粗字；分类导航选中白实心胶囊黑粗字无蓝框 */
+  --group-bg:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,255,255,.76) 55%,rgba(255,255,255,.84));
+  --group-border:rgba(255,255,255,.75);
+  --group-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 16px 36px rgba(23,58,58,.13),0 3px 10px rgba(23,58,58,.07);
+  --radius:20px;
+  /* P3 统一玻璃参数：导航/卡片/按钮同级，禁止各写各的不透明度 */
+  --glass-bg:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.10) 55%,rgba(255,255,255,.20));
+  --glass-bg-hover:linear-gradient(160deg,rgba(255,255,255,.36),rgba(255,255,255,.16) 55%,rgba(255,255,255,.28));
+  /* 嵌套补偿档：按钮压在玻璃卡/弹窗上时与卡面双层叠白会近实色，
+     故卡内按钮本身降到近全透明，叠加后与导航/新增的单层玻璃观感一致 */
+  --glass-bg-nested:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,0) 55%,rgba(255,255,255,.03));
+  --glass-bg-nested-hover:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.02) 55%,rgba(255,255,255,.07));
+  --glass-filter:blur(18px) saturate(170%);
+  --glass-border:rgba(255,255,255,.62);
+  --shadow:0 14px 32px rgba(23,58,58,.14),0 3px 10px rgba(23,58,58,.08);
+}
+/* 设计令牌：写死颜色同值搬入语义令牌，视觉零变化。
+   组件只引用令牌；新增颜色先在这里登记。沙漏 SVG 插画为美术资产，不入令牌。 */
+:root{
+  --surface-solid:#fff;
+  --status-ok:#34C759;
+  --status-overdue:var(--delete);
+  --status-today:#FF9500;
+  --status-soon:#FFCC00;
+  --switch-off:#E5E5EA;
+  --canvas:#E6F0EA;
+  --canvas-sky:#DCE7E8;
+  --canvas-sand:#DCC9B4;
+  --text-hero:#243B37;
+  --text-error:#A61B1B;
+  --tag-overdue-bg:rgba(255,59,48,.12);
+  --tag-overdue-text:#C81E1E;
+  --tag-today-bg:rgba(255,149,0,.16);
+  --tag-today-text:#8A4B00;
+  --tag-soon-bg:rgba(255,204,0,.20);
+  --tag-soon-text:#6B5300;
+  --tag-ok-bg:rgba(52,199,89,.14);
+  --tag-ok-text:#14632B;
+  --scrim:rgba(35,45,45,.34);
+  --blue-a-10:rgba(0,122,255,.10);
+  --blue-a-12:rgba(0,122,255,.12);
+  --fill-gray-12:rgba(118,118,128,.12);
+  --fill-gray-14:rgba(118,118,128,.14);
+  --glass-white-05:rgba(255,255,255,.05);
+  --glass-white-16:rgba(255,255,255,.16);
+  --glass-white-18:rgba(255,255,255,.18);
+  --glass-white-20:rgba(255,255,255,.20);
+  --glass-white-28:rgba(255,255,255,.28);
+  --glass-white-34:rgba(255,255,255,.34);
+  --glass-white-38:rgba(255,255,255,.38);
+  --glass-white-42:rgba(255,255,255,.42);
+  --glass-white-44:rgba(255,255,255,.44);
+  --glass-white-52:rgba(255,255,255,.52);
+  --glass-white-55:rgba(255,255,255,.55);
+  --glass-white-56:rgba(255,255,255,.56);
+  --glass-white-58:rgba(255,255,255,.58);
+  --glass-white-60:rgba(255,255,255,.6);
+  --glass-white-62:rgba(255,255,255,.62);
+  --glass-white-65:rgba(255,255,255,.65);
+  --glass-white-66:rgba(255,255,255,.66);
+  --glass-white-68:rgba(255,255,255,.68);
+  --glass-white-70:rgba(255,255,255,.7);
+  --glass-white-74:rgba(255,255,255,.74);
+  --glass-white-75:rgba(255,255,255,.75);
+  --glass-white-78:rgba(255,255,255,.78);
+  --glass-white-80:rgba(255,255,255,.8);
+  --glass-white-85:rgba(255,255,255,.85);
+  --glass-white-88:rgba(255,255,255,.88);
+  --glass-white-90:rgba(255,255,255,.9);
+  --glass-white-95:rgba(255,255,255,.95);
+  --glass-white-97:rgba(255,255,255,.97);
+  --ink-a-07:rgba(26,26,26,.07);
+  --ink-a-08:rgba(26,26,26,.08);
+  --ink-a-16:rgba(26,26,26,.16);
+  --ink-a-22:rgba(26,26,26,.22);
+  --ink-a-25:rgba(26,26,26,.25);
+  --ink-a-35:rgba(26,26,26,.35);
+  --ink-a-45:rgba(26,26,26,.45);
+  --ink-a-55:rgba(26,26,26,.55);
+  --shade-05:rgba(23,58,58,.05);
+  --shade-08:rgba(23,58,58,.08);
+  --shade-10:rgba(23,58,58,.10);
+  --shade-12:rgba(23,58,58,.12);
+  --shade-14:rgba(23,58,58,.14);
+  --shade-20:rgba(23,58,58,.20);
+  --shade-28:rgba(23,58,58,.28);
+  --shade-deep-07:rgba(20,46,46,.07);
+  --shade-deep-10:rgba(20,46,46,.10);
+  --shadow-black-18:rgba(0,0,0,.18);
+  --shadow-black-25:rgba(0,0,0,.25);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+/* 预留滚动条槽位：弹窗打开锁背景滚动、浏览器右侧滚动条消失时，背景不横向跳动 */
+/* 背景跟手指动：dvh 随地址栏伸缩变、横向溢出可拖，改 svh 稳定高+锁横向+只许纵滑。
+   平板上滑实色块根源：滑到底继续上滑进入过滚动区，固定背景层盖不住该区，
+   露出画布实色 #E6F0EA 一大块。修：禁纵向过滚动回弹 + 固定层上下各延 15lvh
+   盖住地址栏伸缩/回弹区 + 画布改海浪同色渐变（上天青下沙滩），即使露出也与背景同色 */
+html{scrollbar-gutter:stable;overscroll-behavior:none;overflow-x:clip;
+  background:linear-gradient(180deg,var(--canvas-sky) 0%,var(--canvas) 55%,var(--canvas-sand) 100%) fixed var(--canvas)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  color:var(--ink);min-height:100vh;min-height:100svh;font-size:1.0625rem;line-height:1.5;background:transparent;
+  overscroll-behavior:none;overflow-x:clip;touch-action:pan-y pinch-zoom;
+}
+body::before{content:"";position:fixed;left:0;right:0;top:-15vh;height:130vh;top:-15lvh;height:130lvh;z-index:-2;
+  transform:translateZ(0);
+  /* 海浪图一年 immutable：文件名固定，靠 ?v=内容哈希(sha256 前 8 位)换图失效，换图须同步改哈希 */
+  background:url(/assets/wave-desktop.webp?v=64c3e046) center 42%/cover no-repeat var(--canvas)}
+body::after{content:"";position:fixed;left:0;right:0;top:-15vh;height:130vh;top:-15lvh;height:130lvh;z-index:-1;pointer-events:none;
+  transform:translateZ(0);
+  background:linear-gradient(180deg,var(--glass-white-16),var(--glass-white-28) 55%,var(--glass-white-20))}
+@media(max-width:640px){body::before{background-image:url(/assets/wave-mobile.webp?v=b332f8a2);background-position:center 30%}}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{
+  outline:none;box-shadow:0 0 0 3px var(--shade-14)}
+input,select,textarea{font:inherit;color:var(--ink);font-size:1.0625rem}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+.hidden{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 24px calc(150px + env(safe-area-inset-bottom))}
+@media(max-width:640px){.wrap{padding:14px 14px calc(190px + env(safe-area-inset-bottom))}}
+
+/* 手工沙漏 SVG（资产原样保留） */
+.hourglass{display:block;height:auto;flex:none;
+  filter:drop-shadow(0 3px 5px var(--shade-deep-07)) drop-shadow(0 18px 28px var(--shade-deep-10))}
+.hourglass.mark{width:40px}
+.hourglass.gate-hg{width:92px;margin:0 auto 10px}
+.hourglass.hero-hg{width:104px}
+.hourglass.empty-hg{width:104px;margin:0 auto}
+@media(max-width:640px){.hourglass.hero-hg{width:76px}.hourglass.gate-hg{width:80px}}
+
+/* 全透明液态玻璃按钮：高 50、17 半粗；只有删除是红字 */
+.btn,.primary,.iconbtn,.fab{
+  min-height:50px;border-radius:999px;border:1px solid var(--glass-white-55);
+  font-size:1.0625rem;font-weight:600;color:var(--ink);background-clip:padding-box;
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+  box-shadow:inset 0 1px 0 var(--glass-white-85),inset 0 -10px 18px var(--glass-white-18),0 10px 24px var(--shade-12);
+  transition:transform .16s cubic-bezier(.34,1.8,.5,1),background .15s ease}
+.btn{padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn:hover,.primary:hover,.fab:hover,.iconbtn:hover{background:var(--glass-bg-hover)}
+/* 卡内续期/归档、批量清除及弹窗内按钮：嵌套补偿档近全透明玻璃，
+   只留边框/高光/投影成形，透出卡面与海浪，不再近实色；移动加号压背景仍用单层 --glass-bg */
+.empty .row .btn,.receipt .btn{
+  background:var(--glass-bg-nested);border-color:var(--glass-border);
+  -webkit-backdrop-filter:blur(6px) saturate(185%);backdrop-filter:blur(6px) saturate(185%);
+  box-shadow:inset 0 1px 0 var(--glass-white-80),inset 0 -8px 14px var(--glass-white-05),0 0 0 1px var(--shade-05),0 8px 20px var(--shade-10)}
+.empty .row .btn:hover,.receipt .btn:hover{background:var(--glass-bg-nested-hover)}
+/* 原型09小按钮：白18% blur20 saturate1.8 scale0，胶囊高50 17/600；弹窗内按钮同规格 */
+/* 整页白透分组卡上按钮白透玻璃，保存/取消等权、无实色主按钮（原型定版） */
+.sheet .btn{background:var(--glass-white-58);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid var(--glass-white-75);box-shadow:inset 0 1px 0 var(--glass-white-95),0 6px 18px var(--shade-10)}
+.sheet .btn:hover{background:var(--glass-white-78)}
+.btn:active,.primary:active,.fab:active{transform:scale(.97)}
+.btn:disabled,.primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn.danger{color:var(--delete)}
+/* 续期与归档同为白色按钮 */
+.sheet .btn.renew,.btn.archive{background:var(--glass-white-58)}
+.sheet .btn.renew:hover,.btn.archive:hover{background:var(--glass-white-68)}
+.btn .spin,.primary .spin{width:18px;height:18px;flex:none;border-radius:50%;
+  border:2px solid var(--ink-a-25);border-top-color:var(--ink);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.iconbtn{min-width:48px;min-height:48px;padding:0 12px;display:inline-grid;place-items:center}
+.iconbtn svg{width:22px;height:22px}
+.glass{
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+  border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 var(--glass-white-88),inset 0 -12px 20px var(--glass-white-16),var(--shadow)}
+/* 低性能 / 减少透明度 / 减少动态：折射降为磨砂 */
+body.lowperf .glass,body.lowperf .btn,body.lowperf .primary,body.lowperf .fab,body.lowperf .iconbtn,
+body.lowperf .num,body.lowperf nav.bottom,body.lowperf .topbar .catnav,body.lowperf .groupcard,body.lowperf .setgroup,body.lowperf .nodechips button,
+body.lowperf .hero,body.lowperf .card,body.lowperf .searchbox input,body.lowperf .empty{
+  -webkit-backdrop-filter:blur(14px) saturate(140%)!important;backdrop-filter:blur(14px) saturate(140%)!important}
+@media (prefers-reduced-transparency:reduce){
+  .glass,.btn,.primary,.fab,.iconbtn,.num,nav.bottom,.topbar .catnav,.groupcard,.setgroup,.remember,.passrow input,
+  .hero,.card,.searchbox input,.empty,.channel,.sheet .actions .btn,.nodechips button{
+    background:var(--glass-white-97)!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* 断网横幅 */
+#netBanner{position:sticky;top:10px;z-index:45;display:flex;gap:10px;align-items:center;justify-content:space-between;
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);border:1px solid var(--glass-border);border-radius:16px;
+  padding:10px 14px;margin-bottom:12px;font-size:.9375rem;box-shadow:var(--shadow)}
+#netBanner button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);font-weight:600;flex:none}
+
+/* 口令门（原型页面1/5）：无卡片，沙漏→拾光→标语→胶囊口令→进入→记住此设备开关行，直接压海浪沙滩 */
+#gate{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:28px 20px}
+.gate-card{width:min(520px,100%);text-align:center}
+.gate-card h1{font-size:2.25rem;margin:2px 0 0;font-weight:700;letter-spacing:.18em;text-indent:.18em;line-height:1.2}
+.gate-card .slogan{color:var(--muted);margin:10px 0 34px;font-size:1rem}
+.passrow{position:relative}
+.passrow input{width:100%;min-height:56px;border-radius:999px;border:1px solid var(--glass-white-65);
+  background:var(--glass-bg-nested);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+  box-shadow:inset 0 1px 0 var(--glass-white-90),0 10px 24px var(--shade-10);padding:0 76px 0 28px;outline:none;font-size:1.0625rem}
+.passrow input:focus{border-color:var(--ink-a-55);box-shadow:0 0 0 2px var(--ink-a-35),0 8px 20px var(--shade-12),inset 0 1px 0 var(--glass-white-90)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;
+  border:1px solid var(--glass-white-70);background:var(--glass-bg-nested);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);
+  box-shadow:inset 0 1px 0 var(--glass-white-90);color:var(--ink);display:grid;place-items:center}
+.eye:hover{background:var(--glass-bg-nested-hover)}
+.eye svg{width:24px;height:24px}
+.primary{background:var(--glass-bg-nested);display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin-top:16px;font-size:1.0625rem}
+.remember{display:flex;gap:16px;align-items:center;justify-content:space-between;text-align:left;margin-top:16px;cursor:pointer;min-height:72px;
+  border-radius:28px;border:1px solid var(--glass-white-60);padding:14px 20px 14px 24px;
+  background:var(--glass-bg-nested);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+  box-shadow:inset 0 1px 0 var(--glass-white-90),0 10px 24px var(--shade-08)}
+.remember input{position:absolute;opacity:0;width:1px;height:1px}
+.remember .rt{font-size:1.0625rem;font-weight:600;line-height:1.35}
+.remember .rh{display:block;font-size:.8125rem;color:var(--muted);font-weight:400;margin-top:3px}
+.remember .switch{position:relative;flex:none;width:51px;height:31px;border-radius:999px;background:var(--switch-off);transition:background .2s ease}
+.remember .switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--surface-solid);box-shadow:0 2px 6px var(--shadow-black-18);transition:transform .2s ease}
+.remember input:checked+.rt+.switch{background:var(--status-ok)}
+.remember input:checked+.rt+.switch::after{transform:translateX(20px)}
+.remember input:focus-visible+.rt+.switch{outline:none;box-shadow:0 0 0 3px var(--shade-14)}
+.err{color:var(--text-error);font-weight:600;font-size:.8125rem;min-height:20px;margin:8px 8px 0;text-align:left}
+.err:empty{min-height:0;margin-top:0}
+.gate-note{color:var(--muted);font-size:.75rem;margin:14px 8px 0;line-height:1.6}
+@media(max-width:640px){.gate-card h1{font-size:2rem}.gate-card .slogan{margin-bottom:28px}}
+
+/* 首页身份区：原型顺序——导航在上、标题行在下（沙漏+拾光左，日期·监测进行中+齿轮/锁右） */
+header.top{display:flex;align-items:center;gap:12px;padding:2px 2px 16px}
+header.top .hourglass.mark{width:52px}
+header.top h1{font-size:1.75rem;margin:0 0 0 -7px;font-weight:700;letter-spacing:.04em;line-height:1.2;white-space:nowrap}
+header.top p{margin:0 2px 0 auto;color:var(--muted);font-size:.9375rem;line-height:1.4;white-space:nowrap}
+header.top .iconbtn{min-width:54px;min-height:54px;border-radius:50%}
+@media(max-width:640px){header.top{gap:8px;flex-wrap:wrap}header.top .hourglass.mark{width:44px}header.top h1{font-size:1.5rem;margin-left:-4px}header.top p{font-size:.8125rem}header.top .iconbtn{min-width:48px;min-height:48px}}
+
+/* 桌面顶栏：分类左、新增右；移动端分类进底部浮导航 + 圆形新增 */
+.topbar{display:none}
+@media(min-width:900px){
+  /* 原型导航栏：胶囊外壳透海面、选中白实心胶囊黑粗字无蓝框，导航下方透明无底衬 */
+  .topbar{display:flex;align-items:stretch;gap:14px;position:sticky;top:12px;z-index:30;margin-bottom:14px;background:transparent}
+  .topbar .catnav{display:grid;grid-template-columns:repeat(5,1fr);flex:0 1 560px;border-radius:999px;padding:5px;position:relative}
+  .topbar .catnav button{position:relative;z-index:1;background:none;border:0;min-height:52px;border-radius:999px;
+    font-size:.9375rem;color:var(--muted);font-weight:500;padding:0 6px}
+  .topbar .catnav button.on{color:var(--ink);font-weight:800;background:var(--surface-solid);
+    box-shadow:inset 0 1px 0 var(--glass-white-95),0 4px 12px var(--shade-10)}
+  .topbar .spacer{flex:1}
+  /* 原型新增按钮：椭圆两行，上行 + 下行「新增事项」；与导航胶囊同高、上下边对齐 */
+  .topbar .addbtn{min-height:0;padding:4px 30px;flex-direction:column;gap:0;line-height:1.12}
+  .topbar .addbtn .add-plus{font-size:1.125rem;font-weight:700;line-height:1.1}
+  .topbar .addbtn .add-label{font-size:1.0625rem;font-weight:700}
+  .wrap{padding-bottom:60px}
+}
+/* 移动底部导航同原型：下方透明无底衬，选中白实心胶囊黑粗字无蓝框 */
+nav.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+  width:min(560px,calc(100vw - 24px));border-radius:999px;padding:6px;z-index:40}
+nav.bottom .track{position:relative;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.bottom button{position:relative;z-index:1;background:none;border:0;min-height:52px;border-radius:999px;
+  font-size:.9375rem;color:var(--muted);font-weight:500;padding:0 2px}
+nav.bottom button.on{color:var(--ink);font-weight:800;background:var(--surface-solid);
+  box-shadow:inset 0 1px 0 var(--glass-white-95),0 4px 12px var(--shade-10)}
+.fab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:40;
+  width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;font-size:1.5rem;line-height:1;
+  display:grid;place-items:center}
+@media(min-width:900px){nav.bottom,.fab{display:none}}
+/* 整页打开：锁背景主页滚动，只滚整页层本身，底部导航隐藏 */
+body.modal-open{overflow:hidden}
+body.modal-open nav.bottom,body.modal-open .fab{opacity:0;pointer-events:none}
+/* 整页打开时主页完全隐藏，只留海浪背景+整页内容（原型整页形态）；弹窗层单独打开时主页留在暗色模糊遮罩后（原型新增/编辑/删除） */
+body.sheet-open #app{display:none}
+
+/* 核心卡：液态玻璃透海浪，仅最近一项，大倒计时墨黑 */
+#hero{min-height:168px}
+@media(max-width:640px){#hero{min-height:148px}}
+.hero{display:flex;min-height:168px;align-items:center;gap:18px;width:100%;text-align:left;color:var(--ink);
+  background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);border:1px solid var(--glass-border);border-radius:26px;box-shadow:inset 0 1px 0 var(--glass-white-90),var(--shadow);
+  padding:20px 24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero .hero-main{flex:1;min-width:0}
+.hero .k{display:block;color:var(--muted);font-size:.8125rem;letter-spacing:.08em}
+.hero .name{display:block;font-size:1.375rem;font-weight:700;margin:4px 0 2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero .sub{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.hero .hero-days{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.hero .hero-days b{font-size:2.5rem;line-height:1.05;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero .hero-days span{font-size:.9375rem;color:var(--muted)}
+@media(max-width:640px){.hero .hero-days b{font-size:1.875rem}.hero .hero-days span{font-size:.8125rem}}
+.hero .meta{color:var(--muted);font-size:.9375rem}
+.hero .meta-block{display:block;color:var(--muted);font-size:.9375rem;margin-top:6px}
+@media(max-width:640px){.hero{padding:18px;gap:10px}}
+.hero.done-all{cursor:default}
+
+/* 状态底纹小签 */
+.tag{display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;
+  font-size:.8125rem;font-weight:600;color:var(--ink);border-radius:999px;padding:4px 10px}
+.tag .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.tag{background:var(--blue-a-10);border:1px solid transparent}
+.tag .dot{background:var(--blue)}
+.tag.st-overdue{background:var(--tag-overdue-bg);border:1px solid transparent;color:var(--tag-overdue-text)}
+.st-overdue .dot{background:var(--status-overdue)}
+.tag.st-today{background:var(--tag-today-bg);color:var(--tag-today-text)}
+.st-today .dot{background:var(--status-today)}
+.tag.st-near{background:var(--tag-soon-bg);color:var(--tag-soon-text)}
+.st-near .dot{background:var(--status-soon)}
+.tag.st-normal{background:var(--tag-ok-bg);color:var(--tag-ok-text)}
+.st-normal .dot{background:var(--status-ok)}
+.st-done{color:var(--muted)} .st-done .dot{background:var(--done)}
+
+/* 概览：玻璃例外（折射 scale 2），点击筛选 */
+.nums-hint{margin:14px 2px -6px;font-size:.8125rem;color:var(--muted);font-weight:600;text-shadow:0 1px 8px var(--glass-white-80)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.num{border-radius:18px;border-color:transparent;padding:12px 6px;text-align:center;min-height:78px;color:var(--ink);
+  transition:transform .16s cubic-bezier(.34,1.8,.5,1)}
+.num{cursor:pointer}.num:hover{background:var(--glass-white-42);box-shadow:inset 0 1px 0 var(--glass-white-95),0 10px 22px var(--shade-14)}
+.num:active{transform:scale(.96)}
+.num b{display:block;font-size:1.25rem;line-height:1.2;font-weight:700}
+.num span{font-size:.8125rem;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+/* 概览标签前小圆点：逾期红/今日橙/7天内黄/30天内绿 */
+.num .numdot{width:8px;height:8px;border-radius:50%;flex:none}
+.num[data-bucket="overdue"] .numdot{background:var(--status-overdue)}
+.num[data-bucket="today"] .numdot{background:var(--status-today)}
+.num[data-bucket="d7"] .numdot{background:var(--status-soon)}
+.num[data-bucket="d30"] .numdot{background:var(--status-ok)}
+/* 概览选中蓝框黑粗字 */
+.num.on{border:2px solid var(--blue);background:var(--glass-white-58);box-shadow:inset 0 1px 0 var(--glass-white-95),0 8px 20px var(--shade-12)}
+.num.on b{font-weight:800}
+.num.on span{color:var(--ink);font-weight:700}
+@media(max-width:420px){.nums{gap:8px}.num b{font-size:1.25rem}}
+
+/* 搜索（状态筛选只留概览卡一套，下导航已删） */
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.searchbox{position:relative;flex:1 1 100%;min-width:170px}
+.searchbox input{width:100%;min-height:50px;border-radius:999px;border:1px solid transparent;
+  background:linear-gradient(165deg,var(--glass-white-74),var(--glass-white-56) 55%,var(--glass-white-66));-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);border-color:transparent;padding:0 48px 0 18px;outline:none}
+.searchbox input:focus{border-color:transparent;box-shadow:0 8px 20px var(--shade-12)}
+/* 去双叉：隐藏浏览器原生搜索清除叉，只留自定义清除按钮 */
+.searchbox input::-webkit-search-cancel-button,.searchbox input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.searchbox input::-ms-clear{display:none;width:0;height:0}
+.searchbox .clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:42px;height:42px;
+  border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:1.25rem;line-height:1}
+@media(max-width:640px){.searchbox{flex:1 1 100%}}
+
+.listhead{display:flex;align-items:baseline;gap:10px;margin:6px 2px 10px;flex-wrap:wrap}
+.listhead h2{font-size:1.25rem;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em}
+.listhead .cnt{color:var(--muted);font-size:.875rem}
+.listhead .spacer{flex:1}
+.linkbtn{background:none;border:0;padding:2px 0;color:var(--blue);font-family:inherit;font-size:.875rem;font-weight:700;text-decoration:none;cursor:pointer}
+.receiptbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;
+  text-align:left;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);border:1px solid var(--glass-border);border-radius:16px;
+  padding:12px 16px;margin-bottom:12px;font-size:.9375rem;font-weight:600;min-height:50px}
+
+/* 列表液态玻璃卡：等高、3–5 字段、长题截断，透海浪 */
+.list{display:grid;gap:12px}
+.list>*{min-width:0}
+@media(min-width:641px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{height:100%;min-height:148px;content-visibility:auto;contain-intrinsic-size:auto 148px;display:flex;flex-direction:column;
+  background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);border:1px solid var(--glass-border);border-radius:var(--radius);
+  padding:16px;overflow:hidden;box-shadow:inset 0 1px 0 var(--glass-white-90),0 12px 28px var(--shade-10)}
+.card .card-main{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;flex:1}
+.card .row1{display:flex;align-items:center;gap:8px;min-width:0}
+.card .typechip{flex:none;font-size:.8125rem;font-weight:600;color:var(--muted);background:var(--ink-a-07);border-radius:8px;padding:3px 9px}
+.card .row1 .days{margin-left:auto;text-align:right}
+.card .name{display:block;margin-top:10px}
+.card .row2{justify-content:space-between}
+.card .name{font-weight:700;font-size:1.125rem;flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .sub{display:block;color:var(--muted);font-size:.9375rem;margin-top:5px;min-height:22px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .row2{display:flex;align-items:baseline;gap:10px;margin-top:10px;flex-wrap:wrap}
+.card .days{font-size:1rem;font-weight:700;line-height:1.15;color:var(--ink);white-space:nowrap}
+.card .days b{font-size:1.25rem;font-weight:800}
+.card .days .unit{font-size:.875rem;font-weight:500;color:var(--muted);margin-left:3px}
+.card .date{color:var(--ink);font-size:.9375rem;font-weight:700;white-space:nowrap}
+.card.is-done{opacity:.82}
+.footnote{color:var(--muted);font-size:.75rem;line-height:1.7;margin:16px 2px 0;
+  text-shadow:0 1px 8px var(--glass-white-70)}
+.empty{text-align:center;padding:38px 20px;border-radius:26px;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);
+  border:1px solid var(--glass-white-62);box-shadow:inset 0 1px 0 var(--glass-white-90),var(--shadow)}
+.empty h2{margin:14px 0 4px;font-size:1.25rem}
+.empty p{color:var(--muted);margin:0 auto 20px;font-size:.9375rem;max-width:460px;word-break:break-word}
+.empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* 骨架屏（加载超过 300ms 才出现） */
+.skel{border-radius:var(--radius);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);min-height:148px;padding:16px;overflow:hidden}
+.skel i{display:block;border-radius:8px;background:linear-gradient(90deg,var(--ink-a-08),var(--ink-a-16),var(--ink-a-08));
+  background-size:200% 100%;animation:shimmer 1.2s infinite;margin-bottom:12px}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* 整页层（原型页面形态）：不是弹窗——整页海浪背景，返回圆钮+标题直接压海面，
+   内容进白透分组卡；页面在 scrim 内滚动，背景主页锁定隐藏导航 */
+.scrim{position:fixed;inset:0;z-index:50;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;
+  background:transparent;scrollbar-width:none;-ms-overflow-style:none}
+.scrim::-webkit-scrollbar{width:0;height:0;display:none}
+.sheet{width:min(880px,100%);margin:0 auto;position:relative;background:transparent;border:0;box-shadow:none;
+  padding:26px 24px calc(90px + env(safe-area-inset-bottom))}
+@media(max-width:640px){.sheet{padding:18px 16px calc(80px + env(safe-area-inset-bottom))}}
+.sheet:focus{outline:none}
+/* 返回键：原型左上圆形白透钮，不钉住、随整页一起滚动；标题与它同行压海面 */
+.sheet-back{position:static;margin:0 0 -48px;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--ink);
+  background:var(--glass-white-55);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  border:1px solid var(--glass-white-75);box-shadow:inset 0 1px 0 var(--glass-white-95),0 8px 20px var(--shade-12)}
+.sheet-back:hover{background:var(--glass-white-78)}
+.sheet-back svg{display:block}
+.sheet>h2{min-height:48px;display:flex;align-items:center;
+  margin:0 0 6px 64px;font-size:1.375rem;font-weight:700;line-height:1.3;
+  text-shadow:0 1px 10px var(--glass-white-65)}
+.sheet .sub{color:var(--muted);font-size:.9375rem;line-height:1.55;margin:10px 2px 18px;
+  text-shadow:0 1px 8px var(--glass-white-70)}
+.sheet .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+/* 底部操作区不粘底、去底色带、只留内边距，永不遮挡备注，滚到底保存 */
+.sheet .actions.form-actions{position:static;padding:0 0 calc(4px + env(safe-area-inset-bottom));background:none}
+.sheet .actions .btn{flex:1 1 120px}
+/* 白透分组卡：原型设置页的分组形态，全部页面共用 */
+.groupcard,.setgroup{background:var(--group-bg);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid var(--group-border);border-radius:26px;box-shadow:var(--group-shadow);
+  padding:22px 22px 8px;margin:0 0 16px}
+@media(max-width:640px){.groupcard,.setgroup{padding:18px 16px 4px;border-radius:24px}}
+.groupcard .sub{margin:0 0 14px;text-shadow:none}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:.9375rem;line-height:1.45;color:var(--muted);font-weight:500;margin-bottom:8px}
+.field input,.field select,.field textarea{width:100%;min-height:50px;border-radius:12px;
+  border:1px solid transparent;background:var(--fill-gray-12);border-radius:12px;padding:10px 12px;outline:none}
+.field textarea{min-height:72px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:transparent;
+  box-shadow:0 8px 20px var(--shade-12)}
+.field .ferr{display:none;color:var(--error);font-size:.8125rem;margin:5px 0 0}
+.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:transparent;box-shadow:inset 0 0 0 1px var(--ink-a-22)}
+.field.invalid .ferr{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.typeswitch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.typeswitch button{min-height:52px;border-radius:999px;border:1px solid transparent;font-size:1rem;font-weight:500;
+  background:var(--glass-white-55);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+.typeswitch button.on{background:var(--surface-solid);font-weight:800;color:var(--ink);
+  border:2px solid var(--blue);box-shadow:inset 0 1px 0 var(--glass-white-95),0 6px 18px var(--shade-10)}
+
+/* 详情分层（原型页面 3/5）：事项详情标题 / 首屏卡名称+大天数+状态签+到期日 /
+   提醒送达卡 / 续期归档编辑删除按钮行 / 更多信息折叠 */
+.detail-card{padding:26px 28px 22px}
+.detail-card .dmeta{color:var(--muted);font-size:.9375rem;margin:0}
+.detail-card .dname{font-size:1.75rem;font-weight:800;margin:6px 0 0;word-break:break-word;line-height:1.25}
+.detail-card .dbig{display:flex;align-items:center;gap:14px;margin:14px 0 18px;flex-wrap:wrap}
+.detail-card .ddays{font-size:3.25rem;font-variant-numeric:tabular-nums;line-height:1.05;font-weight:800;color:var(--ink)}
+.detail-card .ddate{border-top:1px solid var(--line);padding-top:16px;margin:0;font-size:1.0625rem}
+.detail-card .ddate span{color:var(--muted);margin-right:10px}
+.detail-card .ddate b{font-weight:700}
+@media(max-width:640px){.detail-card{padding:22px 20px 18px}.detail-card .dname{font-size:1.5rem}.detail-card .ddays{font-size:2.5rem}}
+.receipt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:26px;padding:20px 24px;margin:0 0 16px;
+  background:var(--group-bg);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid var(--group-border);box-shadow:var(--group-shadow)}
+.receipt p{margin:0;font-size:1rem;flex:1 1 220px}
+.receipt .ackbtn{background:none;border:0;color:var(--blue);font-weight:700;font-size:1rem;
+  min-height:48px;padding:0 4px;margin-left:auto}
+.detail-actions{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.sheet .detail-actions .btn{flex:0 1 auto;min-height:56px;padding:0 30px;border-radius:999px}
+/* 移动响应式：同一套代码，手机上操作按钮四列等宽一排排齐，
+   不再三宽一窄换行；平板/电脑保持原型左对齐胶囊 */
+@media(max-width:640px){.detail-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .sheet .detail-actions .btn{min-height:52px;padding:0 4px;font-size:.9375rem;white-space:nowrap}
+  .contract-renew{padding:18px 16px}.contract-renew .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .contract-renew .quick .btn{min-height:50px;padding:0 4px;font-size:.9375rem;white-space:nowrap}}
+@media(max-width:380px){.sheet .detail-actions .btn,.contract-renew .quick .btn{font-size:.875rem}}
+/* 合同续期例外：无计费周期，续期时选两年/三年/自定义 */
+.contract-renew{border-radius:26px;padding:22px;margin:0 0 16px;background:var(--group-bg);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid var(--group-border);box-shadow:var(--group-shadow)}
+.contract-renew .quick{display:flex;gap:10px;flex-wrap:wrap}
+.contract-renew .quick .btn{flex:0 1 auto;min-height:52px;padding:0 26px;border-radius:999px;background:var(--glass-white-78)}
+.contract-renew .quick .btn:hover{background:var(--surface-solid)}
+.contract-renew .quick .btn:active{border:2px solid var(--blue);font-weight:800;color:var(--ink)}
+.contract-renew .renewhint{color:var(--muted);font-size:.875rem;margin:0 0 12px}
+details.more{margin-top:0;padding:26px 28px;border-radius:28px}
+details.more summary{display:flex;align-items:center;gap:16px;cursor:pointer;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more .more-text{min-width:0}
+details.more .more-text b{display:block;font-size:1.25rem;font-weight:800;line-height:1.3}
+details.more .more-text span{display:block;margin-top:6px;color:var(--muted);font-size:.9375rem;font-weight:400;line-height:1.45}
+details.more summary::after{content:"›";margin-left:auto;color:var(--muted);font-size:1.5rem;line-height:1;transition:transform .2s}
+details.more[open ] summary{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+details.more[open ] summary::after{transform:rotate(90deg)}
+@media(max-width:640px){details.more{padding:22px 20px;border-radius:24px}}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:9px 14px;font-size:.9375rem;margin:6px 0 14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;word-break:break-word}
+.kv a{color:var(--blue);text-decoration:underline;text-underline-offset:3px;word-break:break-all}
+.logs{margin:8px 0 0;padding:0;list-style:none;font-size:.875rem;color:var(--muted)}
+.logs li{padding:7px 0;border-top:1px solid var(--line);word-break:break-word}
+
+/* 设置 */
+.setgroup>h3{font-size:1.0625rem;margin:0 0 6px}
+.setgroup>.hint{color:var(--muted);font-size:.875rem;margin:0 0 14px;line-height:1.6}
+.nodechips{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+/* 节点按钮透明玻璃：压在白透分组卡上，
+   用嵌套补偿档近全透明，透出卡面与海浪；选中升一档透明渐变+粗字，不用实色白 */
+.nodechips button{min-height:52px;padding:0 24px;border-radius:999px;border:1px solid var(--glass-border);
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  font-size:1rem;font-weight:500;background:var(--glass-bg-nested);
+  -webkit-backdrop-filter:blur(6px) saturate(185%);backdrop-filter:blur(6px) saturate(185%);
+  box-shadow:inset 0 1px 0 var(--glass-white-80),inset 0 -8px 14px var(--glass-white-05),0 8px 20px var(--shade-08);
+  transition:background .15s ease,transform .16s cubic-bezier(.34,1.8,.5,1)}
+.nodechips button:hover{background:var(--glass-bg-nested-hover)}
+.nodechips button:active{transform:scale(.97)}
+/* 选中蓝框黑粗字 */
+.nodechips button.on{font-weight:800;color:var(--ink);background:var(--glass-white-90);
+  border:2px solid var(--blue);
+  box-shadow:inset 0 1px 0 var(--glass-white-95),0 10px 24px var(--shade-12)}
+.nodechips button.on:hover{background:var(--surface-solid)}
+/* 移动响应式：手机上节点三列等宽网格（3+2 排齐），
+   收窄内边距不再两宽一窄换行；平板/电脑保持原型胶囊流式排列 */
+@media(max-width:640px){.nodechips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .nodechips button{min-height:48px;padding:0 6px;font-size:.875rem;gap:4px;white-space:nowrap}}
+@media(max-width:380px){.nodechips button{padding:0 2px;font-size:.8125rem;gap:3px}}
+/* 四渠道默认折叠：点渠道展开配置，再点折叠（原型列表行 + 现有配置结合）。
+   一张分组卡内四行、分隔线分开；开关独立于展开点击，配置/健康在展开区，测试只留防遗漏卡的总测试 */
+.channels{margin-top:2px}
+.channel{border-top:1px solid var(--line);padding:16px 2px}
+.channels .channel:first-child{border-top:0;padding-top:4px}
+.channels .channel:last-child{padding-bottom:14px}
+.channel .chead{display:flex;align-items:center;gap:12px}
+.channel .ctoggle{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;
+  background:none;border:0;padding:6px 0;margin:-6px 0;cursor:pointer;color:inherit;font:inherit;border-radius:14px}
+.channel .ctoggle:focus-visible{outline:2px solid var(--ink-a-45);outline-offset:3px}
+.channel .chevron{flex:none;color:var(--muted);font-size:1.5rem;line-height:1;transition:transform .2s}
+.channel.open .chevron{transform:rotate(90deg)}
+.channel:not(.open) .cpanel{display:none}
+.channel .cpanel{padding-top:4px}
+.channel .ct{flex:1;min-width:0}
+.channel .ct b{font-size:1.0625rem}
+.channel .ct span{display:block;color:var(--muted);font-size:.8125rem;margin-top:1px}
+.channel .ct .cbadge{display:inline-block;color:var(--blue);background:var(--blue-a-12);border:0;border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:600;margin-left:8px;vertical-align:2px}
+.switch{position:relative;width:51px;height:31px;flex:none;border:0;border-radius:999px;padding:0;
+  background:var(--switch-off);transition:background .2s}
+.switch::before{content:"";position:absolute;inset:-7px 0}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;
+  background:var(--surface-solid);box-shadow:0 2px 6px var(--shadow-black-25);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--status-ok)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+.channel .cbody{margin-top:12px}
+@media(min-width:641px){.channel .cbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.channel .cbody .health,.channel .cbody>.grid2{grid-column:1/-1}}
+.channel .health{font-size:.8125rem;margin:10px 0 0;color:var(--muted);line-height:1.6;word-break:break-word}
+.channel .health .ok{color:var(--ink);font-weight:700}
+.channel .health .bad{color:var(--error);font-weight:700}
+.autosave{color:var(--muted);font-size:.8125rem;margin:-2px 0 14px 64px;line-height:1.5;text-shadow:0 1px 8px var(--glass-white-70)}
+.autosave.bad{color:var(--error);font-weight:600}
+/* 防遗漏机制 / 会话与设备（原型设置页末尾两卡）：标题+圆点条目+左对齐白胶囊按钮 */
+.mechlist{margin:10px 0 18px;padding-left:20px;color:var(--muted);font-size:1rem;line-height:1.55}
+.mechlist li{margin:9px 0;padding-left:2px}
+.mechlist li::marker{color:var(--ink);font-size:.72em}
+.setgroup .mechbtn{min-height:56px;padding:0 30px;border-radius:999px;font-weight:700;font-size:1rem;margin-bottom:14px}
+.mechres{font-size:.875rem;color:var(--muted);line-height:1.6;margin:-4px 0 14px;word-break:break-word}
+.mechres:empty{display:none}
+.sessionrow{display:flex;align-items:center;gap:14px;margin:14px 0 4px}
+.sessionrow .st{flex:1;min-width:0}
+.sessionrow .st b{display:block;font-size:1.0625rem;font-weight:500}
+.sessionrow .st span{display:block;color:var(--muted);font-size:.875rem;margin-top:3px;line-height:1.45}
+
+/* 新增/编辑弹窗（原型）：首页/详情不离开，暗色模糊遮罩上白卡，标题在卡内，
+   类型胶囊选中蓝描边，字段浅灰填充，取消/保存等权白钮 */
+.modal-scrim{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--scrim);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);
+  display:grid;place-items:center;padding:24px 16px;scrollbar-width:none}
+.modal-scrim::-webkit-scrollbar{width:0;height:0;display:none}
+.modal-sheet{width:min(680px,100%);max-height:calc(100svh - 48px);overflow-y:auto;scrollbar-width:none;
+  background:var(--glass-white-97);border-radius:28px;padding:28px 28px 24px;
+  box-shadow:0 24px 60px var(--shade-28)}
+.modal-sheet::-webkit-scrollbar{width:0;height:0;display:none}
+.modal-sheet:focus{outline:none}
+.modal-sheet>h2{margin:0 0 20px;font-size:1.375rem;font-weight:800}
+.modal-sheet .groupcard{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;
+  border:0;box-shadow:none;border-radius:0;padding:0;margin:0}
+.modal-sheet .typeswitch{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:10px}
+.modal-sheet .typeswitch button{flex:0 0 auto;min-height:46px;padding:0 24px;background:var(--surface-solid);color:var(--muted);box-shadow:0 6px 18px var(--shade-08)}
+.modal-sheet .typeswitch button.on{border:2px solid var(--blue);font-weight:800;color:var(--ink)}
+.modal-sheet .field input,.modal-sheet .field select,.modal-sheet .field textarea{
+  min-height:56px;border-radius:14px;background:var(--fill-gray-12);padding:12px 16px}
+.modal-sheet .actions{display:flex;gap:14px;margin-top:6px}
+.modal-sheet .actions .btn{flex:1 1 0;min-height:60px;border-radius:999px;background:var(--surface-solid);
+  border:1px solid var(--glass-white-90);box-shadow:0 8px 22px var(--shade-12);font-weight:800}
+@media(max-width:640px){.modal-scrim{padding:0;place-items:end stretch}
+  .modal-sheet{width:100%;max-height:calc(100svh - 24px);border-radius:28px 28px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom))}}
+/* 删除确认弹窗（原型）：详情之上暗色模糊遮罩，手机贴底/桌面居中白圆角卡，
+   标题/事项信息/10 秒撤销说明全部居中，取消/删除等权白钮、删除红字，无返回键 */
+.modal-sheet.delete-sheet{width:min(640px,100%);text-align:center;padding:34px 36px 28px}
+.modal-sheet.delete-sheet>h2{margin:0 0 14px;font-size:1.25rem}
+.delete-sheet .del-info{margin:0 0 10px;font-size:1.0625rem;line-height:1.55;word-break:break-word}
+.delete-sheet .del-note{margin:0 0 22px;color:var(--muted);font-size:.9375rem;line-height:1.6}
+.delete-sheet .actions{margin-top:0}
+@media(max-width:640px){.modal-sheet.delete-sheet{width:100%;border-radius:28px 28px 0 0;padding:28px 24px calc(24px + env(safe-area-inset-bottom))}
+  .delete-sheet .actions{gap:14px}}
+
+/* Toast：原型浅色胶囊，绿点+黑粗字（保存提示），单条 aria-live */
+#toastRoot{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(168px + env(safe-area-inset-bottom));z-index:70;width:max-content;max-width:calc(100vw - 32px);
+  pointer-events:none}
+@media(min-width:900px){#toastRoot{bottom:28px}}
+.toast{display:flex;gap:12px;align-items:center;background:var(--glass-white-68);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:var(--ink);
+  border:1px solid var(--glass-white-90);border-radius:999px;font-weight:700;line-height:1.45;
+  padding:14px 22px;font-size:.9375rem;box-shadow:0 14px 34px var(--shade-20);max-width:min(560px,calc(100vw - 32px))}
+.toast::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--status-ok);flex:none}
+.toast.err::before{background:var(--status-overdue)}
+.toast span{word-break:break-word}
+.toast button{pointer-events:auto;min-height:44px;padding:0 16px;border-radius:999px;border:0;flex:none;
+  background:var(--fill-gray-14);color:var(--ink);font-weight:800}
+/* 首页/口令门同原型口径：白透面承载、蓝描边选中，海浪仍透出 */
+.glass{background:linear-gradient(160deg,var(--glass-white-52),var(--glass-white-34) 55%,var(--glass-white-44))}
+.hero,.card,.empty{background:linear-gradient(165deg,var(--glass-white-74),var(--glass-white-56) 55%,var(--glass-white-66))}
+.num{background:linear-gradient(165deg,var(--glass-white-38),var(--glass-white-18) 55%,var(--glass-white-28))}
+.searchbox input{background:linear-gradient(165deg,var(--glass-white-74),var(--glass-white-56) 55%,var(--glass-white-66))}
+.empty .row .btn{background:var(--glass-white-55);border-color:var(--glass-white-75)}
+.empty .row .btn:hover{background:var(--glass-white-78)}
+.empty{padding:32px 20px}
+.passrow input,.remember,.primary,.eye{background:var(--glass-white-52)}
+.eye:hover{background:var(--glass-white-75)}
+footer{color:var(--muted);font-size:.75rem;text-align:center;margin-top:28px;line-height:1.8;
+  text-shadow:0 1px 8px var(--glass-white-70)}
+header.top p{color:var(--text-hero);font-weight:600;text-shadow:0 1px 8px var(--glass-white-85)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sg2Frame" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#f6e7c8"/><stop offset="28%" stop-color="#eed9b2"/><stop offset="62%" stop-color="#e2c69a"/><stop offset="88%" stop-color="#d3af7e"/><stop offset="100%" stop-color="#c7a26f"/>
+</linearGradient>
+<linearGradient id="sg2WoodSheen" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0%" stop-color="#ffffff" stop-opacity="0"/><stop offset="22%" stop-color="#ffffff" stop-opacity=".28"/><stop offset="55%" stop-color="#ffffff" stop-opacity=".05"/><stop offset="100%" stop-color="#8a683c" stop-opacity=".14"/>
+</linearGradient>
+<!-- 沙粒：大块不规则拼贴，粒径/明暗/疏密都错开，看不出重复 -->
+<pattern id="sg2SandGrain" width="17" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)">
+<circle cx="2.1" cy="3.2" r=".85" fill="#bfa06a" opacity=".42"/><circle cx="6.8" cy="1.6" r=".55" fill="#fff6dc" opacity=".8"/>
+<circle cx="11.4" cy="4.1" r=".95" fill="#c8ab72" opacity=".36"/><circle cx="15.2" cy="2.3" r=".5" fill="#a98c55" opacity=".34"/>
+<circle cx="4.3" cy="7.4" r=".6" fill="#fff1cf" opacity=".72"/><circle cx="8.9" cy="8.6" r=".8" fill="#b99a5f" opacity=".4"/>
+<circle cx="13.7" cy="9.8" r=".55" fill="#fff8e6" opacity=".85"/><circle cx="1.4" cy="11.8" r=".65" fill="#cdb07c" opacity=".45"/>
+<circle cx="6.1" cy="12.9" r=".9" fill="#b39258" opacity=".32"/><circle cx="10.6" cy="13.4" r=".5" fill="#fff3d6" opacity=".7"/>
+<circle cx="15.8" cy="12.6" r=".75" fill="#c2a46e" opacity=".4"/><circle cx="9.7" cy="5.2" r=".42" fill="#8f7442" opacity=".3"/>
+</pattern>
+<pattern id="sg2SandGrain2" width="11" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(7)">
+<circle cx="2.6" cy="2.2" r=".5" fill="#fff8e6" opacity=".65"/><circle cx="7.9" cy="4.8" r=".62" fill="#ac8d56" opacity=".3"/>
+<circle cx="4.1" cy="8.3" r=".45" fill="#c9ae76" opacity=".38"/><circle cx="9.3" cy="10.6" r=".55" fill="#fff1cf" opacity=".6"/>
+<circle cx="1.8" cy="11.9" r=".4" fill="#967a45" opacity=".28"/>
+</pattern>
+<!-- 玻璃质感层 ：
+     横向圆柱折射渐变——正中近乎全透明透背景，两侧边缘青白染色收光，
+     前层斜向 sheen 罩在沙上，沙是隔着玻璃看的；左主高光三层、右缘反光、
+     腰部焦散、盖下内沿反光。木盖与细沙颗粒原样不动。 -->
+<linearGradient id="sg2Glass" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0%" stop-color="#bfe0dd" stop-opacity=".62"/><stop offset="6%" stop-color="#ffffff" stop-opacity=".46"/>
+<stop offset="15%" stop-color="#eef8f7" stop-opacity=".10"/><stop offset="42%" stop-color="#ffffff" stop-opacity=".015"/>
+<stop offset="62%" stop-color="#e6f3f1" stop-opacity=".04"/><stop offset="84%" stop-color="#cfe7e4" stop-opacity=".16"/>
+<stop offset="93%" stop-color="#ffffff" stop-opacity=".42"/><stop offset="100%" stop-color="#8fbdb9" stop-opacity=".58"/>
+</linearGradient>
+<linearGradient id="sg2Sheen" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".50"/><stop offset="34%" stop-color="#ffffff" stop-opacity=".10"/>
+<stop offset="58%" stop-color="#ffffff" stop-opacity="0"/><stop offset="82%" stop-color="#dff2f0" stop-opacity=".16"/>
+<stop offset="100%" stop-color="#ffffff" stop-opacity=".30"/>
+</linearGradient>
+<filter id="sg2Soft1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.2"/></filter>
+<radialGradient id="sg2Sand" cx="50%" cy="18%" r="88%">
+<stop offset="0%" stop-color="#f6e8c2"/><stop offset="52%" stop-color="#eed9ab"/><stop offset="100%" stop-color="#dec08c"/>
+</radialGradient>
+<radialGradient id="sg2Dune" cx="50%" cy="0%" r="95%">
+<stop offset="0%" stop-color="#f8ecc9"/><stop offset="55%" stop-color="#ecd6a4"/><stop offset="100%" stop-color="#d9ba82"/>
+</radialGradient>
+<linearGradient id="sg2Hi" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/><stop offset="55%" stop-color="#ffffff" stop-opacity=".55"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+</linearGradient>
+<filter id="sg2Soft3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="sg2Soft6" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+<clipPath id="sg2CapTop"><rect x="52" y="24" width="156" height="20" rx="10"/></clipPath>
+<clipPath id="sg2CapBot"><rect x="52" y="220" width="156" height="20" rx="10"/></clipPath>
+<clipPath id="sg2GlassClip">
+<path d="M68 44h124c0 42-34 64-62 90-28-26-62-48-62-90Z"/>
+<path d="M68 220h124c0-42-34-64-62-90-28 26-62 48-62 90Z"/>
+</clipPath>
+
+<!-- 拾光沙漏标志 · 浅木盖细木纹、无柱、玻璃细边带高光、淡沙自然颗粒、柔影。
+     上腔淡沙收成尖，下腔小沙丘，中间一线细沙流；口令门不用沙漏。 -->
+<g id="sg-hourglass-art">
+  <!-- 落地柔影：两层椭圆晕开，贴地不硬 -->
+  <ellipse cx="130" cy="248" rx="66" ry="8" fill="#1e3a3a" opacity=".13" filter="url(#sg2Soft6)"/>
+  <ellipse cx="130" cy="245" rx="46" ry="5.5" fill="#1e3a3a" opacity=".10" filter="url(#sg2Soft3)"/>
+  <!-- 玻璃腔底色：极淡，背景透进来 -->
+  <path d="M68 44h124c0 42-34 64-62 90-28-26-62-48-62-90Z" fill="url(#sg2Glass)"/>
+  <path d="M68 220h124c0-42-34-64-62-90-28 26-62 48-62 90Z" fill="url(#sg2Glass)"/>
+  <!-- 玻璃后壁折射（沙后）：左右内壁把背景压暗收边，正中透空 -->
+  <g clip-path="url(#sg2GlassClip)" fill="none" stroke-linecap="round">
+    <path d="M74 48c1 34 22 58 48 82M74 216c1-34 22-58 48-82" stroke="rgba(34,92,96,.20)" stroke-width="11" filter="url(#sg2Soft6)"/>
+    <path d="M186 48c-1 34-22 58-48 82M186 216c-1-34-22-58-48-82" stroke="rgba(34,92,96,.24)" stroke-width="11" filter="url(#sg2Soft6)"/>
+    <path d="M96 46v172M164 46v172" stroke="rgba(255,255,255,.10)" stroke-width="16" filter="url(#sg2Soft6)"/>
+  </g>
+  <!-- 上腔淡沙：顶面微隆、向尖部收，边缘一圈浅影显体积 -->
+  <path d="M82 59q48-9 96 0c-2.5 29-24 47-48 67-24-20-45.5-38-48-67Z" fill="url(#sg2Sand)"/>
+  <path d="M82 59q48-9 96 0c-2.5 29-24 47-48 67-24-20-45.5-38-48-67Z" fill="url(#sg2SandGrain)"/>
+  <path d="M82 59q48-9 96 0c-2.5 29-24 47-48 67-24-20-45.5-38-48-67Z" fill="url(#sg2SandGrain2)"/>
+  <path d="M84 58.5q46-8.5 92 0" fill="none" stroke="#fff8e2" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+  <path d="M83 62c3 26 22 42 44 60M177 62c-3 26-22 42-44 60" fill="none" stroke="rgba(150,118,66,.20)" stroke-width="2" stroke-linecap="round"/>
+  <!-- 细沙流：上粗下细一线，带几粒散沙 -->
+  <path d="M128.6 127h2.8l-.9 74h-1Z" fill="#dec48e"/>
+  <circle cx="126.8" cy="152" r="1.1" fill="#d9be85" opacity=".75"/><circle cx="133.4" cy="172" r=".95" fill="#d9be85" opacity=".65"/>
+  <circle cx="127.6" cy="190" r=".85" fill="#d9be85" opacity=".55"/>
+  <!-- 下腔小沙丘：丘顶受光、两侧渐暗 -->
+  <path d="M94 220q36-33 72 0Z" fill="url(#sg2Dune)"/>
+  <path d="M94 220q36-33 72 0Z" fill="url(#sg2SandGrain)"/>
+  <path d="M94 220q36-33 72 0Z" fill="url(#sg2SandGrain2)"/>
+  <path d="M112 205q18-13 36 0" fill="none" stroke="#fff8e2" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>
+  <!-- 玻璃前层（罩在沙上，裁进玻璃腔）：斜 sheen + 左主高光三层 + 右缘反光
+       + 内壁折射暗线 + 腰部焦散 + 盖下内沿反光，沙隔着玻璃看 -->
+  <g clip-path="url(#sg2GlassClip)">
+    <path d="M68 44h124c0 42-34 64-62 90-28-26-62-48-62-90Z" fill="url(#sg2Sheen)"/>
+    <path d="M68 220h124c0-42-34-64-62-90-28 26-62 48-62 90Z" fill="url(#sg2Sheen)"/>
+    <path d="M46 38 122 38 72 226 18 226Z" fill="#ffffff" opacity=".10"/>
+    <path d="M150 38 196 38 150 226 118 226Z" fill="#ffffff" opacity=".06"/>
+    <!-- 内壁折射暗线：贴边一线深青，显玻璃厚度与弯曲 -->
+    <path d="M76 50c1.2 30 20 52 44 74M76 214c1.2-30 20-52 44-74" fill="none" stroke="rgba(30,84,88,.30)" stroke-width="3.4" stroke-linecap="round" filter="url(#sg2Soft1)"/>
+    <path d="M184 50c-1.2 30-20 52-44 74M184 214c-1.2-30-20-52-44-74" fill="none" stroke="rgba(30,84,88,.36)" stroke-width="3.4" stroke-linecap="round" filter="url(#sg2Soft1)"/>
+    <!-- 左主高光：晕 + 带 + 亮芯，沿玻璃左壁弯 -->
+    <path d="M83 52c1.8 26 12.5 44.5 27.5 59.5" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" opacity=".34" filter="url(#sg2Soft6)"/>
+    <path d="M83 52c1.8 26 12.5 44.5 27.5 59.5" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" opacity=".52" filter="url(#sg2Soft3)"/>
+    <path d="M83 52c1.8 26 12.5 44.5 27.5 59.5" fill="none" stroke="url(#sg2Hi)" stroke-width="2.9" stroke-linecap="round"/>
+    <path d="M87 152c-7 16-11.5 35-12.5 56" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity=".28" filter="url(#sg2Soft6)"/>
+    <path d="M87 152c-7 16-11.5 35-12.5 56" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity=".46" filter="url(#sg2Soft3)"/>
+    <path d="M87 152c-7 16-11.5 35-12.5 56" fill="none" stroke="url(#sg2Hi)" stroke-width="2.4" stroke-linecap="round" opacity=".92"/>
+    <!-- 右缘反光：细亮线 + 旁一线青，边缘在发光 -->
+    <path d="M180.5 56c-1.6 23-10.5 39.5-24 54" fill="none" stroke="#f2fffc" stroke-width="3" stroke-linecap="round" opacity=".72" filter="url(#sg2Soft1)"/>
+    <path d="M177.5 202c1.6-21 9.5-36.5 22-49.5" fill="none" stroke="#f2fffc" stroke-width="3" stroke-linecap="round" opacity=".60" filter="url(#sg2Soft1)"/>
+    <path d="M186 62c-2 18-9 32-20 44M174 208c2-17 8.5-30 19-41" fill="none" stroke="rgba(140,205,200,.55)" stroke-width="1.6" stroke-linecap="round"/>
+    <!-- 盖下内沿反光：玻璃顶/底一圈弧光，交界不糊 -->
+    <path d="M76 49.5q54 9 108 0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".62" filter="url(#sg2Soft1)"/>
+    <path d="M76 214.5q54-9 108 0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".52" filter="url(#sg2Soft1)"/>
+    <!-- 腰部焦散 + 下腔侧壁透光 -->
+    <ellipse cx="130" cy="133" rx="11" ry="4.6" fill="#ffffff" opacity=".66" filter="url(#sg2Soft3)"/>
+    <path d="M121 128.5q9 5 18 0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>
+    <ellipse cx="92" cy="196" rx="13" ry="22" fill="#ffffff" opacity=".20" filter="url(#sg2Soft6)" transform="rotate(18 92 196)"/>
+    <ellipse cx="85" cy="59" rx="4.6" ry="10" fill="#ffffff" opacity=".72" filter="url(#sg2Soft3)" transform="rotate(14 85 59)"/>
+    <ellipse cx="82" cy="196" rx="3.6" ry="8" fill="#ffffff" opacity=".55" filter="url(#sg2Soft3)" transform="rotate(-12 82 196)"/>
+  </g>
+  <!-- 玻璃细边：双线——外缘青灰、内缘一丝白，显玻璃厚度 -->
+  <path d="M68 44h124c0 42-34 64-62 90-28-26-62-48-62-90Z" fill="none" stroke="rgba(46,100,104,.84)" stroke-width="2.7" stroke-linejoin="round"/>
+  <path d="M68 220h124c0-42-34-64-62-90-28 26-62 48-62 90Z" fill="none" stroke="rgba(46,100,104,.84)" stroke-width="2.7" stroke-linejoin="round"/>
+  <path d="M71.5 47h117c-.6 37-31 57-58.5 82C102.5 104 72.1 84 71.5 47Z" fill="none" stroke="rgba(255,255,255,.68)" stroke-width="1.2"/>
+  <path d="M71.5 217h117c-.6-37-31-57-58.5-82-27.5 25-57.9 45-58.5 82Z" fill="none" stroke="rgba(255,255,255,.58)" stroke-width="1.2"/>
+  <!-- 边缘反光分段：左缘受光发白、右缘背光深青，轮廓是圆的不是描的 -->
+  <path d="M68.5 50c.8 28 18 48 40 68M68.5 214c.8-28 18-48 40-68" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M191.5 50c-.8 28-18 48-40 68M191.5 214c-.8-28-18-48-40-68" fill="none" stroke="rgba(24,70,74,.52)" stroke-width="2.1" stroke-linecap="round"/>
+  <!-- 浅木盖：细木纹多道微弯、深浅错开，两端淡年轮，顶面受光、底边落影 -->
+  <rect x="52" y="24" width="156" height="20" rx="10" fill="url(#sg2Frame)"/>
+  <g clip-path="url(#sg2CapTop)" fill="none" stroke-linecap="round"><ellipse cx="104" cy="34" rx="7" ry="3.2" stroke="rgba(124,88,44,.55)" stroke-width="1.4"/><ellipse cx="104" cy="34" rx="3" ry="1.4" stroke="rgba(110,76,36,.65)" stroke-width="1.2"/><ellipse cx="168" cy="32" rx="5.5" ry="2.6" stroke="rgba(124,88,44,.45)" stroke-width="1.2"/>
+    <path d="M50 29.5c34-1.6 62 1.2 96-.4 24-1.1 44 .6 64-.8" stroke="rgba(140,102,54,.55)" stroke-width="1.6"/>
+    <path d="M50 33c30 1.4 58-1.4 92 .2 26 1.2 46-.8 68 .6" stroke="rgba(128,92,46,.60)" stroke-width="1.8"/>
+    <path d="M50 36.8c36-1.2 66 1.4 100-.2 22-1 40 .4 60-.6" stroke="rgba(150,110,60,.50)" stroke-width="1.4"/>
+    <path d="M50 40.4c32 1.2 60-1.2 94 .2 24 1 44-.6 66 .4" stroke="rgba(124,88,44,.55)" stroke-width="1.6"/>
+    <path d="M86 31.2c18-.8 34 .8 52-.2M142 38.6c16-.7 30 .7 46-.2" stroke="rgba(255,244,214,.5)" stroke-width=".9"/>
+    <path d="M60 27.5q4 6.5 0 13M66 27q3.4 7 0 14M200 27.5q-4 6.5 0 13M194 27q-3.4 7 0 14" stroke="rgba(128,92,46,.45)" stroke-width="1.3"/>
+    <rect x="52" y="24" width="156" height="20" fill="url(#sg2WoodSheen)"/>
+  </g>
+  <path d="M62 26.8h96" stroke="rgba(255,255,255,.65)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M64 42.4h132" stroke="rgba(122,90,48,.28)" stroke-width="1.4" stroke-linecap="round"/>
+  <rect x="52" y="220" width="156" height="20" rx="10" fill="url(#sg2Frame)"/>
+  <g clip-path="url(#sg2CapBot)" fill="none" stroke-linecap="round"><ellipse cx="112" cy="230" rx="7" ry="3.2" stroke="rgba(124,88,44,.55)" stroke-width="1.4"/><ellipse cx="112" cy="230" rx="3" ry="1.4" stroke="rgba(110,76,36,.65)" stroke-width="1.2"/><ellipse cx="172" cy="228" rx="5.5" ry="2.6" stroke="rgba(124,88,44,.45)" stroke-width="1.2"/>
+    <path d="M50 225.5c34-1.6 62 1.2 96-.4 24-1.1 44 .6 64-.8" stroke="rgba(140,102,54,.55)" stroke-width="1.6"/>
+    <path d="M50 229c30 1.4 58-1.4 92 .2 26 1.2 46-.8 68 .6" stroke="rgba(128,92,46,.60)" stroke-width="1.8"/>
+    <path d="M50 232.8c36-1.2 66 1.4 100-.2 22-1 40 .4 60-.6" stroke="rgba(150,110,60,.50)" stroke-width="1.4"/>
+    <path d="M50 236.4c32 1.2 60-1.2 94 .2 24 1 44-.6 66 .4" stroke="rgba(124,88,44,.55)" stroke-width="1.6"/>
+    <path d="M92 227.2c18-.8 34 .8 52-.2M136 234.6c16-.7 30 .7 46-.2" stroke="rgba(255,244,214,.5)" stroke-width=".9"/>
+    <path d="M60 223.5q4 6.5 0 13M66 223q3.4 7 0 14M200 223.5q-4 6.5 0 13M194 223q-3.4 7 0 14" stroke="rgba(128,92,46,.45)" stroke-width="1.3"/>
+    <rect x="52" y="220" width="156" height="20" fill="url(#sg2WoodSheen)"/>
+  </g>
+  <path d="M62 222.8h96" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M64 238.4h132" stroke="rgba(122,90,48,.30)" stroke-width="1.4" stroke-linecap="round"/>
+</g>
+</defs></svg>
+
+<div id="gate" class="hidden">
+  <form class="gate-card" id="gateForm" autocomplete="on" method="post" action="/api/login">
+    <svg class="hourglass gate-hg" viewBox="0 0 260 264" aria-hidden="true"><use href="#sg-hourglass-art"/></svg>
+    <h1>拾光</h1>
+    <p class="slogan">拾起时光，折射每一个到期日</p>
+    <label class="sr-only" for="pass" id="passLabel">口令</label>
+    <div class="passrow">
+      <input class="sr-only" type="text" name="username" autocomplete="username" value="拾光" readonly tabindex="-1" aria-hidden="true">
+      <input id="pass" name="password" type="password" autocomplete="current-password" placeholder="输入口令">
+      <button type="button" class="eye" id="eye" aria-label="显示口令" aria-pressed="false"></button>
+    </div>
+    <p class="err" id="gateErr" role="alert"></p>
+    <button type="submit" class="primary" id="gateBtn">进入</button>
+    <label class="remember" for="remember">
+      <input type="checkbox" id="remember" name="remember">
+      <span class="rt">记住此设备
+        <span class="rh">默认关闭 · 仅在自己的设备上开启</span>
+      </span>
+      <span class="switch" aria-hidden="true"></span>
+    </label>
+    <p class="gate-note hidden" id="gateNote"></p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <div class="wrap">
+    <div id="netBanner" class="hidden" role="alert">
+      <span id="netText">网络断了，正在显示上次的数据。</span>
+      <button type="button" id="netRetry">重试</button>
+    </div>
+    <div class="topbar">
+      <nav class="catnav glass refract4" id="deskNav" aria-label="分类导航"></nav>
+      <div class="spacer"></div>
+      <button type="button" class="btn addbtn refract4" id="deskAdd" aria-label="新增事项"><span class="add-plus" aria-hidden="true">+</span><span class="add-label">新增事项</span></button>
+    </div>
+    <header class="top">
+      <svg class="hourglass mark" viewBox="0 0 260 264" aria-hidden="true"><use href="#sg-hourglass-art"/></svg>
+      <h1>拾光</h1><p id="todayLine">监测进行中</p>
+      <button type="button" class="iconbtn" id="settingsBtn" aria-label="设置" title="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button type="button" class="iconbtn" id="lockBtn" aria-label="锁定" title="锁定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+    </header>
+    <div id="receiptNotice"></div>
+    <section id="hero" aria-label="最近到期"></section>
+    <p class="nums-hint">点卡片筛选，再点一次取消</p><section class="nums" id="nums" aria-label="概览数字，点击筛选"></section>
+    <div class="filterbar">
+      <div class="searchbox">
+        <input type="search" id="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="搜名称、服务商、类型…" aria-label="搜索名称、服务商或类型">
+        <button type="button" class="clear hidden" id="searchClear" aria-label="清除搜索">×</button>
+      </div>
+    </div>
+    <main id="main"></main>
+    <footer>拾光 v2.9<br><span id="footerDate"></span> · 拾起时光，折射每一个到期日</footer>
+  </div>
+  <button type="button" class="fab refract4" id="fab" aria-label="新增事项">+</button>
+  <nav class="bottom glass refract4" id="bottomNav" aria-label="分类导航">
+    <div class="track" id="navTrack"></div>
+  </nav>
+</div>
+
+<div id="sheetRoot"></div>
+<div id="modalRoot"></div>
+<div id="toastRoot" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+"use strict";
+/* ================= 拾光 v2.9 前端 =================
+   接口合同：status{setup,authed,version,remember}；login/setup{passphrase,remember}；
+   items{items,prefs,channel_health}，item.reminder；prefs{advance,quiet,channels}；
+   CRUD / done / renew / undo / ack / logs / test-notify。
+   前后端同包部署，读取侧只认现行合同形态（advance/quiet 字符串、渠道固定键），不留旧兼容层。 */
+var TYPES={subscription:"订阅",domain:"域名",server:"服务器",contract:"合同"};
+var CATS=[["all","全部"],["subscription","订阅"],["domain","域名"],["server","服务器"],["contract","合同"]];
+var BUCKETS=[
+  {key:"overdue",label:"逾期"},
+  {key:"today",label:"今日"},
+  {key:"d7",label:"7 天内"},
+  {key:"d30",label:"30 天内"}
+];
+/* 筛选只留概览卡一套：点卡筛选、再点取消回全部（状态下导航已删，不再双套联动） */
+var NODE_LABELS={"30":"提前 30 天","7":"提前 7 天","1":"提前 1 天","0":"到期当天"};
+var CHANNELS=[
+  {key:"telegram",label:"电报提醒",badge:"主通知渠道",desc:"使用你自己的 Telegram 机器人，即时送达，支持通过按钮确认；保存或发送测试时自动注册按钮回调（会覆盖该机器人原有 webhook），请勿与其他用途共用同一机器人",fields:[
+    {k:"bot_token",label:"机器人令牌 Bot Token",secret:true,ph:"向 @BotFather 创建后拿到"},
+    {k:"chat_id",label:"接收会话 ID Chat ID",ph:"如 123456789"},
+    {k:"webhook_secret",label:"回调校验密钥（可选，留空自动生成）",secret:true,ph:"留空即可，保存时自动生成并注册按钮回调"}]},
+  {key:"qq",label:"QQ 提醒",badge:"备用通知渠道",desc:"通过已有 QQ 机器人主动推送，供个人项目使用",fields:[
+    {k:"endpoint",label:"发送端点地址",type:"url",ph:"https://…（QQ 机器人发送接口）",maskedKey:"endpoint_masked"},
+    {k:"token",label:"端点令牌 Token",secret:true,ph:"QQ 机器人端点的 Bearer 令牌"},
+    {k:"target_id",label:"接收目标 ID",ph:"接收提醒的 QQ 用户/群标识"},
+    {k:"webhook_secret",label:"回调校验密钥（可选，按钮确认用）",secret:true,ph:"自己设一串，回调时带上"}]},
+  {key:"email",label:"邮件提醒",badge:"兜底渠道与记录留存",desc:"完整清单发送至邮箱，不依赖即时通讯软件",fields:[
+    {k:"api_key",label:"Resend API 密钥",secret:true,ph:"在 resend.com 创建 API Key 后拿到"},
+    {k:"from",label:"发件人邮箱",type:"email",ph:"如 拾光 <remind@你的域名>"},
+    {k:"to",label:"收件人邮箱",type:"email",ph:"如 you@example.com（多个用逗号分隔）"}]},
+  {key:"webhook",label:"Webhook",badge:"扩展渠道",desc:"每个提醒节点均发送；先选择目标平台类型，再填写地址，格式按平台规范适配",fields:[]}
+];
+var WEBHOOK_PLATFORMS=[["feishu","飞书"],["wecom","企业微信"],["generic","通用"]];
+/* 表单字段字典：专属字段只在编辑表单出现；req 为必填 */
+var FIELDS={
+  subscription:[
+    {k:"provider",label:"服务商",req:true,ph:""},
+    {k:"plan",label:"套餐 / 版本",ph:"例如：年付会员"},
+    {k:"cycle",label:"计费周期",type:"select",req:true,options:["","月付","季付","年付"]},
+    {k:"amount",label:"金额（含币种）",ph:"例如：¥128"},
+    {k:"auto_renew",label:"自动续费",type:"select",options:["","已开","未开","不适用"]},
+    {k:"account_id",label:"账号标识（脱敏）",ph:"绑定的邮箱或用户名（脱敏存）"},
+    {k:"management_url",label:"管理链接",type:"url",ph:"https://…"},
+    {k:"trial_end",label:"试用结束日",type:"date"}
+  ],
+  domain:[
+    {k:"registrar",label:"注册商",req:true,ph:"如 域名注册商名称"},
+    {k:"dns",label:"DNS 服务商",ph:"如 Cloudflare"},
+    {k:"registered_on",label:"注册日期",type:"date"},
+    {k:"auto_renew",label:"自动续费",type:"select",options:["","已开","未开","不适用"]},
+    {k:"management_url",label:"管理链接",type:"url",ph:"https://…"},
+    {k:"ssl_expiry",label:"SSL 证书到期日",type:"date"}
+  ],
+  server:[
+    {k:"provider",label:"服务商",req:true,ph:"如 云服务商名称"},
+    {k:"region",label:"区域 / 机房",ph:"如 香港区 / 东京区"},
+    {k:"spec",label:"实例规格",ph:"如 2C4G 轻量应用服务器"},
+    {k:"instance_id",label:"实例标识 / IP（脱敏）",ph:"实例 ID 或 IP（脱敏存）"},
+    {k:"cycle",label:"计费周期",type:"select",req:true,options:["","月付","季付","年付"]},
+    {k:"amount",label:"金额",ph:"如 30 元/月"},
+    {k:"auto_renew",label:"自动续费",type:"select",options:["","已开","未开","不适用"]},
+    {k:"management_url",label:"管理链接",type:"url",ph:"https://…"}
+  ],
+  contract:[
+    {k:"party",label:"合同方",req:true,ph:"如 房东 / 合作方名称"},
+    {k:"contract_no",label:"合同编号",ph:"如 HT-2026-001"},
+    {k:"renewal_method",label:"续签方式",type:"select",options:[["","未设置"],["手动","手动续签"],["自动","自动续签"],["终止","到期终止"]]},
+    {k:"owner",label:"负责人",ph:"如 对接人姓名"},
+    {k:"attachment_location",label:"附件存放",ph:"如 网盘路径或链接"},
+    {k:"signed_on",label:"签署日期",type:"date"},
+    {k:"cancel_deadline",label:"取消截止日",type:"date"},
+    {k:"amount",label:"金额",ph:"如 2000 元/月"}
+  ]
+};
+var state={
+  items:[],prefs:{advance:"30,7,1,0",overdue_daily:true,quiet:"23:00-08:00",in_app:true,channels:{}},
+  channelHealth:{},view:"all",bucket:null,query:"",openChannel:null,
+  setup:true,remember:false,loaded:false
+};
+function $(s){return document.querySelector(s)}
+function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function metaVal(it,k){
+  var v=((it&&it.meta)||{})[k];
+  return v!=null&&String(v).trim()!==""?String(v):"";
+}
+function providerOf(it){
+  return metaVal(it,"provider")||metaVal(it,"registrar")||metaVal(it,"party")||"";
+}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function isRealDate(d){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return false;
+  var t=Date.parse(d+"T00:00:00Z");
+  return !isNaN(t)&&new Date(t).toISOString().slice(0,10)===d;
+}
+function fmtDate(d){
+  if(!isRealDate(d))return d||"";
+  var p=d.split("-");return p[0]+" 年 "+Number(p[1])+" 月 "+Number(p[2])+" 日";
+}
+function fmtTime(ts){
+  if(!ts)return "";
+  var d=new Date(typeof ts==="number"?ts:Date.parse(ts));
+  if(isNaN(d))return String(ts);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+
+    " "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+/*SG-LOGIC-START*/
+function daysLeft(expiry,today){
+  var a=Date.parse((today||todayStr())+"T00:00:00"),b=Date.parse(expiry+"T00:00:00");
+  return Math.round((b-a)/864e5);
+}
+function nearestDeadline(it){
+  var m=it.meta||{},cands=[["到期",it.expiry]];
+  if(m.trial_end)cands.push(["试用结束",m.trial_end]);
+  if(m.ssl_expiry)cands.push(["证书到期",m.ssl_expiry]);
+  if(m.cancel_deadline)cands.push(["取消截止",m.cancel_deadline]);
+  cands=cands.filter(function(c){return /^\d{4}-\d{2}-\d{2}$/.test(c[1]||"")});
+  cands.sort(function(a,b){return a[1]<b[1]?-1:1});
+  return{label:cands[0][0],date:cands[0][1]};
+}
+function statusOf(it){
+  if(it.done)return{key:"done",label:"已归档"};
+  var nd=nearestDeadline(it),d=daysLeft(nd.date),pre=nd.label==="到期"?"":nd.label+" ";
+  if(d<0)return{key:"overdue",label:pre+"已逾期 "+(-d)+" 天"};
+  if(d===0)return{key:"today",label:pre+"今天到期"};
+  if(d<=7)return{key:"near",label:"临近到期 · "+pre+d+" 天"};
+  return{key:"normal",label:"正常 · "+pre+d+" 天"};
+}
+/* 统计口径（自然日，本地时区）：逾期 d<0；今日 d=0；7 天内 0<=d<=7（含今日）；
+   30 天内 0<=d<=30（含今日与 7 天内）；已完成不计。概览数字与点击筛选共用 numMatch，保证一致。 */
+function numMatch(key,it,today){
+  if(it.done)return false;
+  var d=daysLeft(nearestDeadline(it).date,today);
+  if(key==="overdue")return d<0;
+  if(key==="today")return d===0;
+  if(key==="d7")return d>=0&&d<=7;
+  if(key==="d30")return d>=0&&d<=30;
+  return true;
+}
+/* 排序：未完成在前，按最近截止升序（逾期优先、逾期最久最靠前），同日按创建时间；已完成沉底 */
+function sortItems(items){
+  return items.slice().sort(function(a,b){
+    if(!!a.done!==!!b.done)return a.done?1:-1;
+    var x=nearestDeadline(a).date,y=nearestDeadline(b).date;
+    if(x!==y)return x<y?-1:1;
+    return (a.created_at||0)-(b.created_at||0);
+  });
+}
+/*SG-LOGIC-END*/
+function daysText(it){
+  var d=daysLeft(nearestDeadline(it).date);
+  if(it.done)return"已归档";
+  if(d<0)return"逾期 "+(-d)+" 天";
+  if(d===0)return"今天到期";
+  return"还有 "+d+" 天";
+}
+function bigDays(it){
+  var d=daysLeft(nearestDeadline(it).date);
+  if(it.done)return{num:"已归档",unit:""};
+  if(d<0)return{num:"逾期 "+(-d),unit:"天"};
+  if(d===0)return{num:"今天",unit:"到期"};
+  return{num:String(d),unit:"天后到期"};
+}
+function parseAdvance(v){
+  if(v==null||String(v).trim()==="")return null;
+  return String(v).split(",").map(Number).filter(function(n){return Number.isInteger(n)});
+}
+function advanceText(v){
+  var arr=parseAdvance(v);
+  if(!arr||!arr.length)return "";
+  return arr.map(function(n){return NODE_LABELS[String(n)]||("提前 "+n+" 天")}).join("、");
+}
+function itemAdvance(it){
+  var arr=parseAdvance(it.advance_days);
+  if(arr&&arr.length)return arr;
+  if(state.prefs.advance==="")return []; /* 提前节点全关，只留逾期后每日 */
+  return parseAdvance(state.prefs.advance)||[30,7,1,0];
+}
+function pendingReceipt(it){
+  return it.reminder&&it.reminder.unconfirmed?{}:null;
+}
+
+/* ---------- 网络：断网保留上次数据与表单，不虚假成功 ---------- */
+function setOffline(on,msg){
+  var b=$("#netBanner");
+  if(b){b.classList.toggle("hidden",!on);if(on&&msg)$("#netText").textContent=msg}
+}
+window.addEventListener("offline",function(){setOffline(true,"网络断了，正在显示上次的数据，填好的表单不会丢。")});
+window.addEventListener("online",function(){setOffline(false);
+  if($("#sAuto"))queueAutoSave(200); /* 设置页开着：断网时没存上的改动自动重试 */
+  if(state.loaded)loadItems({quiet:true}).catch(function(){})});
+function api(path,opts){
+  opts=opts||{};
+  var init={method:opts.method||"GET",headers:{"content-type":"application/json"},credentials:"same-origin"};
+  if(opts.body!==undefined)init.body=typeof opts.body==="string"?opts.body:JSON.stringify(opts.body);
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  if(ctrl){init.signal=ctrl.signal;setTimeout(function(){ctrl.abort()},20000)}
+  return fetch(path,init).then(function(r){
+    return r.json().catch(function(){return{}}).then(function(d){
+      if(!r.ok){
+        var e=new Error(d.error||d.message||("请求失败（"+r.status+"）"));
+        e.status=r.status;e.data=d;
+        if(r.status===401&&path!=="/api/login"&&path!=="/api/setup"&&path!=="/api/status"){
+          state.setup=true;closeModal();closeSheet();showGate("会话已失效，请重新输入口令。");
+        }
+        throw e;
+      }
+      setOffline(false);
+      return d;
+    });
+  },function(err){
+    setOffline(true,"网络断了，正在显示上次的数据，填好的表单不会丢。");
+    var e=new Error("网络断了，这一步没有完成，恢复后请重试。");
+    e.offline=true;e.cause=err;throw e;
+  });
+}
+
+/* ---------- Toast：单条、成功 2.6 秒、撤销 10 秒 ---------- */
+var toastTimer=null;
+function toast(msg,opts){
+  opts=opts||{};
+  var root=$("#toastRoot");root.innerHTML="";
+  var t=document.createElement("div");t.className="toast"+(opts.err?" err":"");t.setAttribute("role","status");
+  var s=document.createElement("span");s.textContent=msg;t.appendChild(s);
+  if(opts.actionLabel){
+    var b=document.createElement("button");b.type="button";b.textContent=opts.actionLabel;
+    b.addEventListener("click",function(){clearTimeout(toastTimer);root.innerHTML="";if(opts.onAction)opts.onAction()});
+    t.appendChild(b);
+  }
+  root.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){root.innerHTML=""},opts.ms||2600);
+}
+
+/* ---------- 液态玻璃折射：导航/新增 scale 4，概览 scale 2，小按钮 0 ----------
+   位移图按元素尺寸生成：边缘位移、中心为零；低性能/减少动态时降为磨砂。 */
+var refractSeq=0;
+function lowPerf(){
+  try{
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return true;
+    if(window.matchMedia("(prefers-reduced-transparency: reduce)").matches)return true;
+  }catch(e){}
+  if(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=2)return true;
+  if(navigator.deviceMemory&&navigator.deviceMemory<=2)return true;
+  if(navigator.connection&&navigator.connection.saveData)return true;
+  return false;
+}
+var dispMapCache={};
+function displacementMap(w,h){
+  var cacheKey=Math.round(w)+"x"+Math.round(h);
+  if(dispMapCache[cacheKey])return dispMapCache[cacheKey];
+  var scale=0.5,cw=Math.max(2,Math.round(w*scale)),ch=Math.max(2,Math.round(h*scale));
+  var cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
+  var ctx=cv.getContext("2d"),img=ctx.createImageData(cw,ch),edge=18;
+  for(var y=0;y<ch;y++)for(var x=0;x<cw;x++){
+    var px=x/scale,py=y/scale;
+    var dl=px,dr=w-1-px,dt=py,db=h-1-py;
+    var dist=Math.min(dl,dr,dt,db),nx=0,ny=0;
+    if(dist===dl)nx=-1;else if(dist===dr)nx=1;else if(dist===dt)ny=-1;else ny=1;
+    var f=dist>=edge?0:Math.pow(1-dist/edge,2);
+    var i=(y*cw+x)*4;
+    img.data[i]=128+nx*f*127;img.data[i+1]=128+ny*f*127;img.data[i+2]=128;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  return dispMapCache[cacheKey]=cv.toDataURL("image/png");
+}
+function applyRefraction(el,scale){
+  if(!el||document.body.classList.contains("lowperf"))return;
+  var r=el.getBoundingClientRect();
+  if(r.width<10||r.height<10)return;
+  var key=Math.round(r.width)+"x"+Math.round(r.height)+"s"+scale;
+  if(el.dataset.refractKey===key)return;
+  el.dataset.refractKey=key;
+  var id="sg-refract-"+(++refractSeq);
+  var svg=document.getElementById("sg-filter-defs");
+  if(!svg){
+    svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.id="sg-filter-defs";svg.setAttribute("width","0");svg.setAttribute("height","0");
+    svg.style.position="absolute";svg.setAttribute("aria-hidden","true");
+    document.body.appendChild(svg);
+  }
+  var old=el.dataset.refractId&&document.getElementById(el.dataset.refractId);
+  if(old)old.remove();
+  el.dataset.refractId=id;
+  var f=document.createElementNS("http://www.w3.org/2000/svg","filter");
+  f.id=id;f.setAttribute("x","0");f.setAttribute("y","0");
+  f.setAttribute("width","100%");f.setAttribute("height","100%");
+  f.setAttribute("color-interpolation-filters","sRGB");
+  var fe=document.createElementNS("http://www.w3.org/2000/svg","feImage");
+  fe.setAttribute("href",displacementMap(r.width,r.height));
+  fe.setAttribute("x","0");fe.setAttribute("y","0");
+  fe.setAttribute("width",String(Math.round(r.width)));
+  fe.setAttribute("height",String(Math.round(r.height)));
+  fe.setAttribute("preserveAspectRatio","none");fe.setAttribute("result","map");
+  var dm=document.createElementNS("http://www.w3.org/2000/svg","feDisplacementMap");
+  dm.setAttribute("in","SourceGraphic");dm.setAttribute("in2","map");
+  dm.setAttribute("scale",String(scale));
+  dm.setAttribute("xChannelSelector","R");dm.setAttribute("yChannelSelector","G");
+  f.appendChild(fe);f.appendChild(dm);svg.appendChild(f);
+  el.style.backdropFilter="url(#"+id+") blur(12px) saturate(165%)";
+}
+function refreshRefraction(){
+  if(document.body.classList.contains("lowperf"))return;
+  $$(".refract4").forEach(function(el){applyRefraction(el,4)});
+  $$(".refract2").forEach(function(el){applyRefraction(el,2)});
+}
+var refractResizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(refractResizeTimer);
+  refractResizeTimer=setTimeout(function(){
+    $$(".refract4,.refract2").forEach(function(el){delete el.dataset.refractKey});
+    refreshRefraction();
+  },180);
+});
+if(lowPerf())document.body.classList.add("lowperf");
+
+/* ---------- 口令门 ---------- */
+var EYE_OPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_CLOSED='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c2 2.2 4.8 3.4 9 3.4S19 7.2 21 5"/><path d="M6 9l-1.6 2.4M12 9.6V13M18 9l1.6 2.4"/></svg>';
+var gateFails=0,gateBusy=false;
+function showGate(msg){
+  $("#app").classList.add("hidden");$("#gate").classList.remove("hidden");
+  $("#passLabel").textContent=state.setup?"口令":"设置口令";
+  $("#pass").setAttribute("placeholder",state.setup?"输入口令":"设置口令（至少 6 位）");
+  $("#gateBtn").textContent="进入";
+  $("#gateNote").textContent=state.setup?"":"至少 6 位。忘了可在 Cloudflare 用变量 RESET_PASSPHRASE 重置。";
+  $("#gateNote").classList.toggle("hidden",!!state.setup);
+  $("#pass").setAttribute("autocomplete",state.setup?"current-password":"new-password");
+  $("#gateForm").setAttribute("action",state.setup?"/api/login":"/api/setup");
+  $("#remember").checked=false;
+  if(msg)$("#gateErr").textContent=msg;
+  /* 不自动聚焦口令框：刷新/锁定回门时不选中输入框、不弹键盘，用户点框再输入 */
+}
+$("#pass").addEventListener("input",function(){if(this.value)$("#gateErr").textContent=""});
+$("#eye").innerHTML=EYE_OPEN;
+$("#eye").addEventListener("click",function(){
+  var p=$("#pass"),show=p.type==="password";
+  p.type=show?"text":"password";
+  this.innerHTML=show?EYE_OPEN:EYE_CLOSED;
+  this.setAttribute("aria-label",show?"隐藏口令":"显示口令");
+  this.setAttribute("aria-pressed",String(show));
+  p.focus();
+});
+$("#gateForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(gateBusy)return;
+  var pass=$("#pass").value,remember=$("#remember").checked;
+  if(!pass){$("#gateErr").textContent="请先输入口令。";$("#pass").focus();return;}
+  if(!state.setup&&pass.length<6){
+    $("#gateErr").textContent="口令至少 6 位，再想一个长一点的。";
+    $("#pass").focus();$("#pass").select();return;
+  }
+  gateBusy=true;
+  var btn=$("#gateBtn"),label=btn.textContent;
+  btn.disabled=true;btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+(state.setup?"正在进入…":"正在设置…");
+  $("#gateErr").textContent="";
+  api(state.setup?"/api/login":"/api/setup",{method:"POST",body:{passphrase:pass,remember:remember}})
+    .then(function(d){
+      gateFails=0;$("#pass").value="";
+      state.remember=!!(d&&d.remember!=null?d.remember:remember);
+      return enterApp();
+    })
+    .catch(function(err){
+      /* 错误中性提示：不透露细节，清空输入并聚焦；连错给出提示 */
+      gateFails++;
+      var p=$("#pass");p.value="";
+      var msg;
+      if(err.offline)msg="网络断了，暂时进不去，恢复后再试。";
+      else if(err.status===429)msg="试太多次了，歇一会儿再来。";
+      else if(!state.setup)msg=err.message||"设置没有完成，再试一次。";
+      else msg="口令不对，再想想。";
+      if(gateFails>=3&&err.status!==429&&!err.offline)
+        msg+="已连续输错 "+gateFails+" 次，请确认口令；多次失败会被暂时锁定。";
+      $("#gateErr").textContent=msg;
+      p.focus();p.select();
+    })
+    .then(function(){gateBusy=false;btn.disabled=false;btn.textContent=label});
+});
+
+/* ---------- prefs / 渠道归一化（只认现行合同：channels 固定键对象、advance/quiet 字符串） ---------- */
+function normChannel(raw){
+  raw=raw||{};
+  return{
+    enabled:!!raw.enabled,configured:raw.configured,missing:raw.missing||[],
+    platform:raw.platform||"generic",url_masked:raw.url_masked||"",
+    signature_configured:!!raw.signature_configured,
+    bot_token_configured:!!raw.bot_token_configured,chat_id:raw.chat_id||"",
+    endpoint_masked:raw.endpoint_masked||"",token_configured:!!raw.token_configured,
+    target_id:raw.target_id||"",webhook_secret_configured:!!raw.webhook_secret_configured,
+    api_key_configured:!!raw.api_key_configured,from:raw.from||"",to:raw.to||""
+  };
+}
+function normPrefs(p){
+  p=p||{};
+  var adv=parseAdvance(p.advance),channels={},overdueDaily=p.overdue_daily!==false;
+  CHANNELS.forEach(function(c){channels[c.key]=normChannel((p.channels||{})[c.key])});
+  return{advance:adv&&adv.length?adv.join(","):(p.advance===""&&overdueDaily?"":"30,7,1,0"),
+    overdue_daily:overdueDaily,quiet:typeof p.quiet==="string"?p.quiet:"",
+    in_app:p.in_app!==false,channels:channels,cron_configured:p.cron_configured===true};
+}
+function normHealth(h){
+  var out={};
+  CHANNELS.forEach(function(c){out[c.key]=(h||{})[c.key]||null});
+  return out;
+}
+function healthText(key){
+  var h=state.channelHealth[key];
+  var cfg=state.prefs.channels[key]||{};
+  if(h==null||typeof h!=="object"){
+    if(cfg.configured===false)return "健康状态：尚未配置"+(cfg.missing&&cfg.missing.length?"（缺 "+esc(cfg.missing.join("、"))+"）":"")+"。";
+    return cfg.enabled?"健康状态：尚未检测，用下方「发送测试提醒」验证一次。":"健康状态：未开启。";
+  }
+  var bits=[];
+  if(h.status==="ok")bits.push('<span class="ok">健康状态：正常</span>');
+  else if(h.status==="failed")bits.push('<span class="bad">健康状态：异常</span>');
+  else if(h.status==="unconfigured")bits.push("健康状态：尚未配置");
+  else if(h.status==="disabled")bits.push("健康状态：未开启");
+  else bits.push("健康状态：尚未检测");
+  if(h.missing&&h.missing.length)bits.push("缺 "+esc(h.missing.join("、")));
+  if(h.last_error)bits.push(esc(h.last_error));
+  if(h.consecutive_failures)bits.push("连续失败 "+h.consecutive_failures+" 次");
+  if(h.last_success_at)bits.push("最近成功 "+esc(fmtTime(h.last_success_at)));
+  if(h.last_failure_at&&h.status==="failed")bits.push("最近失败 "+esc(fmtTime(h.last_failure_at)));
+  return bits.join(" · ")+"。";
+}
+
+/* ---------- 加载（骨架屏只在超过 300ms 时出现） ---------- */
+function skeletonHtml(){
+  var card='<div class="skel" aria-hidden="true"><i style="width:55%;height:20px"></i>'+
+    '<i style="width:38%;height:16px"></i><i style="width:30%;height:26px"></i></div>';
+  return'<div class="list" role="status" aria-label="正在加载">'+card+card+'</div>';
+}
+function loadItems(opts){
+  opts=opts||{};
+  var timer=null;
+  if(!state.loaded){
+    timer=setTimeout(function(){if(!$('#hero').innerHTML)$('#hero').innerHTML='<div class="skel" aria-hidden="true"><i style="width:40%;height:16px"></i><i style="width:55%;height:24px"></i><i style="width:30%;height:32px"></i></div>';$("#main").innerHTML=skeletonHtml()},300);
+  }
+  /* quiet 刷新走 light 接口：跳过渠道健康查询，操作后同步更快；
+     light 响应不带 channel_health，保留上次健康状态不清空 */
+  return api(opts.quiet?"/api/items?light=1":"/api/items").then(function(d){
+    if(timer)clearTimeout(timer);
+    state.items=Array.isArray(d.items)?d.items:[];
+    state.prefs=normPrefs(d.prefs);
+    if(d.channel_health){state.channelHealth=normHealth(d.channel_health);
+      state.healthRed=!!d.channel_health.red;}
+    if(d.remember!=null)state.remember=!!d.remember;
+    state.loaded=true;
+    render();
+    return d;
+  },function(e){
+    if(timer)clearTimeout(timer);
+    if(state.loaded)render(); /* 断网保留上次数据 */
+    throw e;
+  });
+}
+/* 通知深链：/?item=<id> 查看直达详情；&action=renew 进详情续期确认区
+   （合同展开续期选项，其余聚焦续期按钮由确认，不自动续）。口令门照常先行。 */
+var pendingDeepLink=(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var item=q.get("item");
+    return item?{item:item,action:q.get("action")||""}:null;
+  }catch(e){return null}
+})();
+function applyDeepLink(){
+  if(!pendingDeepLink)return;
+  var link=pendingDeepLink;pendingDeepLink=null;
+  try{history.replaceState(null,"",location.pathname)}catch(e){}
+  var it=findItem(link.item);
+  if(!it){toast("这条提醒对应的事项找不到了，可能已删除。",{ms:4000,err:true});return}
+  openDetail(it.id);
+  if(link.action==="renew"&&!it.done){
+    if(it.type==="contract")showContractRenew(it);
+    else{
+      var rb=$("#dRenew");
+      if(rb){rb.scrollIntoView({block:"center"});rb.focus()}
+      toast("已打开「"+it.name+"」详情，确认无误后点续期按钮。",{ms:4000});
+    }
+  }
+}
+function enterApp(){
+  $("#gate").classList.add("hidden");$("#app").classList.remove("hidden");
+  var d=new Date();
+  $("#todayLine").textContent=(d.getMonth()+1)+"月"+d.getDate()+"日·监测进行中";
+  $("#footerDate").textContent=d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日 星期"+"日一二三四五六"[d.getDay()];
+  buildNav();
+  return loadItems().then(function(){refreshRefraction();applyDeepLink()});
+}
+$("#netRetry").addEventListener("click",function(){
+  if(state.loaded)loadItems({quiet:true}).then(function(){toast("已重新连上，数据是最新的。")}).catch(function(){});
+  else boot();
+});
+
+/* ---------- 导航与筛选 ---------- */
+function buildNav(){
+  var html=CATS.map(function(c){
+    return'<button type="button" data-view="'+c[0]+'" aria-pressed="'+(state.view===c[0])+'"'+
+      (state.view===c[0]?' class="on" aria-current="page"':"")+">"+c[1]+"</button>";
+  }).join("");
+  $("#navTrack").innerHTML=html;$("#deskNav").innerHTML=html;
+  $$("#navTrack button,#deskNav button").forEach(function(b){
+    b.addEventListener("click",function(){setView(b.dataset.view)});
+  });
+}
+function setView(v){
+  state.view=v;buildNav();render();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("#search").addEventListener("input",function(){
+  state.query=this.value.trim();
+  $("#searchClear").classList.toggle("hidden",!state.query);
+  renderList();
+});
+$("#searchClear").addEventListener("click",function(){
+  $("#search").value="";state.query="";
+  $("#searchClear").classList.add("hidden");
+  renderList();$("#search").focus();
+});
+function matchesQuery(it){
+  if(!state.query)return true;
+  var q=state.query.toLowerCase();
+  var hay=[it.name,providerOf(it),TYPES[it.type]||"",metaVal(it,"plan"),metaVal(it,"region"),
+    (it.meta&&it.meta.domain)||""].join(" ").toLowerCase();
+  return hay.indexOf(q)>=0;
+}
+function visibleItems(){
+  /* 最近到期卡只是置顶突出显示，全部列表仍包含该事项（全部=全部，计数一致） */
+  return sortItems(state.items.filter(function(it){
+    if(state.view!=="all"&&it.type!==state.view)return false;
+    if(state.bucket&&!numMatch(state.bucket,it))return false;
+    return matchesQuery(it);
+  }));
+}
+function findItem(id){return state.items.filter(function(i){return i.id===id})[0]}
+/* 操作响应已带最新事项：先本地更新立即渲染，后台再 light 同步，
+   不让保存/删除/编辑的转圈等全量列表刷新 */
+function upsertLocal(item){
+  if(!item||!item.id)return;
+  var i=state.items.findIndex(function(x){return x.id===item.id});
+  if(i>=0)state.items[i]=item;else state.items.push(item);
+  render();
+}
+function removeLocal(id){
+  state.items=state.items.filter(function(x){return x.id!==id});
+  render();
+}
+function syncQuiet(){loadItems({quiet:true}).catch(function(){})}
+
+/* ---------- 首页渲染 ---------- */
+function render(){renderReceiptNotice();renderHero();renderNums();renderList();refreshRefraction()}
+function renderReceiptNotice(){
+  if(state.prefs.in_app===false){$("#receiptNotice").innerHTML="";return} /* 应用内通知关：首页不弹提醒条 */
+  var pending=state.items.filter(function(it){return !it.done&&pendingReceipt(it)});
+  var box=$("#receiptNotice"),html="";
+  if(state.healthRed){
+    html+='<button type="button" class="receiptbar" id="healthBar">'+
+      "<span>提醒渠道全部发送失败，请检查渠道配置</span><span>去设置 ›</span></button>";
+  }
+  if(pending.length){
+    html+='<button type="button" class="receiptbar" id="receiptBar">'+
+      "<span>有 "+pending.length+" 条提醒待你确认收到</span><span>去确认 ›</span></button>";
+  }
+  box.innerHTML=html;
+  var hb=$("#healthBar");if(hb)hb.addEventListener("click",function(){state.openChannel=null;openSettings()});
+  var rb=$("#receiptBar");if(rb)rb.addEventListener("click",function(){openDetail(pending[0].id)});
+}
+function renderHero(){
+  var hero=$("#hero");
+  var pool=state.items.filter(function(it){
+    return !it.done&&(state.view==="all"||it.type===state.view)});
+  var act=sortItems(pool);
+  if(!act.length){
+    if(state.items.length&&state.view==="all"){
+      hero.innerHTML='<div class="hero done-all"><div class="hero-main">'+
+        '<span class="k">守望</span><span class="name">全部守望已归档</span>'+
+        '<span class="meta-block">没有临近到期的事项，可以安心了。</span></div>'+
+        '<svg class="hourglass hero-hg" viewBox="0 0 260 264" aria-hidden="true"><use href="#sg-hourglass-art"/></svg></div>';
+    }else{
+      /* 最近到期无内容也补核心卡占位，不留大段空白 */
+      var emptyName=!state.items.length?"暂无临近到期":"这一类暂无守望";
+      var emptyMeta=!state.items.length?"新增第一项后，这里显示最近一项的倒计时。":"切到全部守望，或新增这一类事项。";
+      hero.innerHTML='<div class="hero done-all"><div class="hero-main">'+
+        '<span class="k">最近到期</span><span class="name">'+emptyName+'</span>'+
+        '<span class="meta">'+emptyMeta+'</span></div>'+
+        '<svg class="hourglass hero-hg" viewBox="0 0 260 264" aria-hidden="true"><use href="#sg-hourglass-art"/></svg></div>';
+    }
+    return;
+  }
+  /* 最近到期卡：整个布局恢复原来的样子——最近到期 · 类型 / 名称 /
+     大天数 天后到期 + 徽标（正常 · 27 天）/ 到期日 · 服务商，沙漏在右 */
+  var it=act[0],nd=nearestDeadline(it),st=statusOf(it),big=bigDays(it),prov=providerOf(it);
+  hero.innerHTML='<button type="button" class="hero" id="heroCard" aria-label="最近到期：'+esc(it.name)+'，'+esc(daysText(it))+'">'+
+    '<span class="hero-main"><span class="k">最近到期 · '+esc(TYPES[it.type]||"")+'</span>'+
+    '<span class="name">'+esc(it.name)+'</span>'+
+    '<span class="sub"><span class="hero-days"><b>'+esc(big.num)+'</b><span>'+esc(big.unit)+'</span></span>'+
+    (daysLeft(nd.date)>0?'<span class="tag st-'+st.key+'"><span class="dot"></span>'+esc(st.label)+'</span>':'')+'</span>'+
+    '<span class="meta-block">'+esc(nd.label)+" "+esc(fmtDate(nd.date))+(prov?" · "+esc(prov):"")+"</span></span>"+
+    '<svg class="hourglass hero-hg" viewBox="0 0 260 264" aria-hidden="true"><use href="#sg-hourglass-art"/></svg></button>';
+  $("#heroCard").addEventListener("click",function(){openDetail(it.id)});
+}
+function renderNums(){
+  $("#nums").innerHTML=BUCKETS.map(function(b){
+    var n=state.items.filter(function(it){
+      return (state.view==="all"||it.type===state.view)&&numMatch(b.key,it)}).length;
+    var on=state.bucket===b.key;
+    return'<button type="button" class="num glass refract2'+(on?" on":"")+'" data-bucket="'+b.key+'" '+
+      'aria-pressed="'+on+'" aria-label="'+b.label+" "+n+' 项，点击筛选"><b>'+n+"</b>"+
+      "<span><span class=\"numdot\" aria-hidden=\"true\"></span>"+b.label+"</span></button>";
+  }).join("");
+  $$("#nums .num").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var k=btn.dataset.bucket;
+      /* 点概览卡筛选，再点一次取消回全部 */
+      state.bucket=state.bucket===k?null:k;
+      render();
+      var main=$("#main");if(main)main.scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  });
+}
+function cardDaysHtml(it){
+  var d=daysLeft(nearestDeadline(it).date);
+  if(it.done)return"已归档";
+  if(d<0)return'逾期 <b>'+(-d)+'</b><span class="unit">天</span>';
+  if(d===0)return"今天";
+  return'<b>'+d+'</b><span class="unit">天后</span>';
+}
+function cardBadge(it){
+  if(it.done)return"已归档";
+  var nd=nearestDeadline(it),d=daysLeft(nd.date),pre=nd.label==="到期"?"":nd.label+" ";
+  if(d<0)return pre+"已逾期";
+  if(d===0)return pre+"今日到期";
+  if(d<=7)return"临近到期";
+  return"正常";
+}
+function cardHtml(it){
+  var nd=nearestDeadline(it),st=statusOf(it);
+  /* 原型简洁卡：类型签+天数 / 名称 / 服务商 / 状态徽标+到期短日期；续期/归档在详情里，卡上不放按钮 */
+  return'<article class="card'+(it.done?" is-done":"")+'">'+
+    '<button type="button" class="card-main" data-open="'+it.id+'" aria-label="'+esc(it.name)+"，"+esc(daysText(it))+'">'+
+    '<span class="row1"><span class="typechip">'+esc(TYPES[it.type]||"")+'</span>'+
+    '<span class="days">'+cardDaysHtml(it)+'</span></span>'+
+    '<span class="name">'+esc(it.name)+'</span>'+
+    '<span class="sub">'+esc(providerOf(it))+'</span>'+
+    '<span class="row2"><span class="tag st-'+st.key+'"><span class="dot"></span>'+esc(cardBadge(it))+'</span>'+
+    '<span class="date">'+esc(nd.label)+" "+esc(nd.date)+"</span></span></button></article>";
+}
+function clearFilters(){
+  state.bucket=null;state.view="all";state.query="";
+  var si=$("#search");if(si)si.value="";
+  var sc=$("#searchClear");if(sc)sc.classList.add("hidden");
+  buildNav();render();
+}
+function renderList(){
+  var main=$("#main"),list=visibleItems();
+  var bucketLabel=state.bucket?BUCKETS.filter(function(b){return b.key===state.bucket})[0].label:null;
+  var title=bucketLabel||(state.view==="all"?"全部守望":TYPES[state.view]);
+  var context=["共 "+list.length+" 项"];
+  if(bucketLabel&&state.view!=="all")context.push(TYPES[state.view]);
+  if(state.query)context.push("搜索「"+state.query+"」");
+  context.push("按到期日排序");
+  var hasFilter=!!(state.bucket||state.view!=="all"||state.query);
+  var html='<div class="listhead"><h2>'+esc(title)+'</h2><span class="cnt">'+esc(context.join(" · "))+"</span>"+
+    (hasFilter?'<span class="spacer"></span><button type="button" class="linkbtn" id="clearFiltersBtn">清除筛选</button>':"")+"</div>";
+  if(!list.length){
+    if(!state.items.length){
+      html+='<div class="empty"><svg class="hourglass empty-hg" viewBox="0 0 260 264" aria-hidden="true"><use href="#sg-hourglass-art"/></svg>'+
+        "<h2>还没有守望</h2><p>把订阅、域名、服务器、合同的到期日放进来，拾光替你盯着。</p>"+
+        '<div class="row"><button type="button" class="btn" id="emptyAdd">新增第一项</button></div></div>';
+    }else if(state.query){
+      html+='<div class="empty"><h2>没有找到「'+esc(state.query)+'」</h2>'+
+        "<p>名称、服务商和类型里都没有这个关键词，换个词试试。</p>"+
+        '<div class="row"><button type="button" class="btn" id="emptyClearSearch">清除搜索「'+esc(state.query)+'」</button></div></div>';
+    }else{
+      html+='<div class="empty"><h2>这一档暂时是空的</h2><p>当前筛选下没有事项。</p>'+
+        '<div class="row"><button type="button" class="btn" id="emptyClearFilters">清除筛选</button>'+
+        '<button type="button" class="btn" id="emptyAdd2">新增守望</button></div></div>';
+    }
+  }else{
+    html+='<div class="list">'+list.map(cardHtml).join("")+"</div>";
+  }
+  html+='<p class="footnote">概览卡点选筛选、再点取消；已归档沉底，不再提醒。</p>';
+  main.innerHTML=html;
+  var ea=$("#emptyAdd");if(ea)ea.addEventListener("click",function(){openForm(null)});
+  var ea2=$("#emptyAdd2");if(ea2)ea2.addEventListener("click",function(){openForm(null)});
+  var ecs=$("#emptyClearSearch");if(ecs)ecs.addEventListener("click",function(){
+    $("#search").value="";state.query="";$("#searchClear").classList.add("hidden");renderList()});
+  var cfb=$("#clearFiltersBtn");if(cfb)cfb.addEventListener("click",clearFilters);
+  var ecf=$("#emptyClearFilters");if(ecf)ecf.addEventListener("click",clearFilters);
+  $$("#main [data-open]").forEach(function(b){
+    b.addEventListener("click",function(){openDetail(b.dataset.open)})});
+}
+
+/* ---------- 整页层（原型：整页海浪+白透分组卡，不是弹窗） ---------- */
+var lastFocus=null,savedScrollY=0,sheetBackOnly=false;
+function openSheet(html,label,backFn,opts){
+  if(!$("#sheetRoot").innerHTML)savedScrollY=window.scrollY||0;
+  lastFocus=document.activeElement;
+  /* 详情页与提醒设置两侧空白点击禁用，Esc 可返回 */
+  sheetBackOnly=!!(opts&&opts.backOnly);
+  $("#sheetRoot").innerHTML='<div class="scrim'+(sheetBackOnly?" back-only":"")+'" id="scrim"><div class="sheet" role="dialog" aria-modal="true" '+
+    'aria-label="'+esc(label||"拾光")+'" tabindex="-1">'+
+    '<button type="button" class="sheet-back" id="sheetBack" aria-label="返回">'+
+    '<svg width="11" height="18" viewBox="0 0 11 18" fill="none" aria-hidden="true"><path d="M9.5 1.5 2 9l7.5 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'+html+"</div></div>";
+  $("#sheetBack").addEventListener("click",backFn||closeSheet);
+  document.body.classList.add("modal-open","sheet-open");
+  if(!sheetBackOnly)$("#scrim").addEventListener("click",function(e){if(e.target===this)closeSheet()});
+  var sheet=$("#sheetRoot .sheet");
+  $("#scrim").scrollTop=0;
+  setTimeout(function(){try{sheet.focus({preventScroll:true})}catch(e){sheet.focus()}},30);
+}
+function closeSheet(){
+  sheetBackOnly=false;
+  $("#sheetRoot").innerHTML="";
+  document.body.classList.remove("sheet-open");
+  if(!$("#modalRoot").innerHTML)document.body.classList.remove("modal-open");
+  window.scrollTo(0,savedScrollY);
+  if(lastFocus&&lastFocus.focus)try{lastFocus.focus({preventScroll:true})}catch(e){lastFocus.focus()}
+}
+/* 新增/编辑/删除弹窗层：叠在首页/详情之上，关掉回到原处（原型逻辑，不离开原页） */
+function openModal(html,label,cls){
+  lastFocus=document.activeElement;
+  $("#modalRoot").innerHTML='<div class="modal-scrim" id="modalScrim"><div class="modal-sheet'+(cls?" "+cls:"")+'" role="dialog" aria-modal="true" '+
+    'aria-label="'+esc(label||"拾光")+'" tabindex="-1">'+html+"</div></div>";
+  document.body.classList.add("modal-open");
+  $("#modalScrim").addEventListener("click",function(e){if(e.target===this)closeModal()});
+  var m=$("#modalRoot .modal-sheet");
+  setTimeout(function(){try{m.focus({preventScroll:true})}catch(e){m.focus()}},30);
+}
+function closeModal(){
+  $("#modalRoot").innerHTML="";
+  if(!$("#sheetRoot").innerHTML)document.body.classList.remove("modal-open");
+  if(lastFocus&&lastFocus.focus)try{lastFocus.focus({preventScroll:true})}catch(e){lastFocus.focus()}
+}
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  if($("#modalRoot").innerHTML)closeModal();
+  else if($("#sheetRoot").innerHTML)closeSheet();
+});
+function busyBtn(btn,on,label){
+  if(!btn)return;
+  if(on){btn.dataset.label=btn.textContent;btn.disabled=true;
+    btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+esc(label||"处理中…")}
+  else{btn.disabled=false;if(btn.dataset.label)btn.textContent=btn.dataset.label}
+}
+
+/* ---------- 详情：首屏名称/到期/剩余/状态 + 续期归档编辑删除 ---------- */
+function detailMoreRows(it){
+  var rows=[];
+  function add(k,v){if(v!=null&&String(v).trim()!=="")rows.push([k,String(v)])}
+  add("类型",TYPES[it.type]||it.type);
+  var provLabel=it.type==="domain"?"注册商":(it.type==="contract"?"合同方":"服务商");
+  add(provLabel,providerOf(it));
+  if(it.type==="domain")add("注册日期",fmtDate(metaVal(it,"registered_on")));
+  if(it.type==="contract"){
+    add("签署日期",fmtDate(metaVal(it,"signed_on")));
+  }
+  add("创建",fmtTime(it.created_at));
+  add("更新",fmtTime(it.updated_at));
+  var nodes=advanceText(itemAdvance(it).join(","));
+  if(state.prefs.overdue_daily!==false)nodes=(nodes?nodes+"、":"")+"逾期后每日";
+  add("提醒节点",nodes+(it.advance_days?"（本项单独设置）":"（跟随全局）"));
+  var r=it.reminder||{};
+  if(r.deliveries&&r.deliveries.length){
+    var stLabel={sent:"已发送待确认",pending:"待发送",queued:"排队中",failed:"发送失败待重试",
+      dead:"发送失败已停止",unconfigured:"渠道未配置",acked:"已确认",cancelled:"已取消"};
+    var seen={},parts=[];
+    r.deliveries.forEach(function(d){
+      var def=CHANNELS.filter(function(c){return c.key===d.channel})[0];
+      var txt=(def?def.label:d.channel)+" "+(stLabel[d.status]||d.status);
+      if(!seen[txt]){seen[txt]=1;parts.push(txt)}
+    });
+    add("投递状态",parts.join("；"));
+  }
+  add("备注",(it.meta&&it.meta.note)||"");
+  return rows;
+}
+function openDetail(id){
+  var it=findItem(id);if(!it)return;
+  var nd=nearestDeadline(it),st=statusOf(it),big=bigDays(it),receipt=pendingReceipt(it);
+  var receiptHtml="";
+  if(receipt){
+    var deliveries=(it.reminder&&it.reminder.deliveries)||[];
+    var sent=deliveries.some(function(d){return d.status==="sent"});
+    receiptHtml='<div class="receipt" role="alert"><p>'+(sent?"提醒已送达":"提醒待确认")+
+      ' <span class="tag st-today"><span class="dot"></span>未确认</span></p>'+
+      '<button type="button" class="ackbtn" id="dAck" aria-label="确认收到提醒">确认知悉</button></div>';
+  }
+  var rows=detailMoreRows(it);
+  var dd=daysLeft(nd.date);
+  var bigText=it.done?"已归档":dd<0?"逾期 "+(-dd)+" 天":dd===0?"今天到期":dd+" 天后";
+  var renewLabel=suggestedRenewal(it).label;
+  openSheet(
+    "<h2>事项详情</h2>"+
+    '<div class="groupcard detail-card">'+
+    '<p class="dmeta">'+esc(TYPES[it.type]||"")+"</p>"+
+    '<p class="dname">'+esc(it.name)+"</p>"+
+    '<div class="dbig"><span class="ddays">'+esc(bigText)+"</span>"+
+    '<span class="tag st-'+st.key+'"><span class="dot"></span>'+esc(cardBadge(it))+"</span></div>"+
+    '<p class="ddate"><span>'+esc(nd.label==="到期"?"到期日":nd.label)+"</span><b>"+esc(fmtDate(nd.date))+"</b></p></div>"+
+    receiptHtml+
+    '<div class="detail-actions">'+
+    (it.done?"":'<button type="button" class="btn renew" id="dRenew">'+renewLabel+"</button>")+
+    '<button type="button" class="btn'+(it.done?"":" archive")+'" id="dDone">'+(it.done?"取消归档":"归档")+"</button>"+
+    '<button type="button" class="btn" id="dEdit">编辑</button>'+
+    '<button type="button" class="btn danger" id="dDel">删除</button></div>'+
+    '<div id="renewSlot"></div>'+
+    '<details class="more groupcard" id="dMore"><summary><span class="more-text"><b>更多信息</b><span>注册时间 · 提醒节点 · 备注 · 记录</span></span></summary>'+
+    '<dl class="kv">'+rows.map(function(r){
+      return"<dt>"+esc(r[0])+"</dt><dd>"+esc(r[1])+"</dd>"}).join("")+"</dl>"+
+    (it.type==="domain"?'<button type="button" class="btn" id="dCheckDomain" style="width:100%">自动查域名到期 + SSL 证书</button>':"")+
+    '<h3 style="margin:18px 0 0;font-size:1.0625rem">记录日志</h3>'+
+    '<ul class="logs" id="dLogs"><li>展开后加载…</li></ul></details>',
+    "事项详情",null,{backOnly:true});
+  $("#dEdit").addEventListener("click",function(){openForm(it)});
+  $("#dDone").addEventListener("click",function(){toggleDone(id,this,true)});
+  $("#dDel").addEventListener("click",function(){confirmDelete(it)});
+  var rb=$("#dRenew");
+  if(rb)rb.addEventListener("click",function(){doRenew(it,this)});
+  var ack=$("#dAck");
+  if(ack)ack.addEventListener("click",function(){confirmReceipt(it,this)});
+  var chk=$("#dCheckDomain");
+  if(chk)chk.addEventListener("click",function(){
+    var btn=this;busyBtn(btn,true,"正在查询…");
+    api("/api/items/"+id+"/check-domain",{method:"POST",body:{}})
+      .then(function(d){upsertLocal(d.item);syncQuiet();
+        toast("域名核查完成，到期与证书已更新。");openDetail(id);
+        var m=$("#dMore");if(m)m.open=true})
+      .catch(function(e){busyBtn(btn,false);toast(e.message,{ms:4000,err:true})});
+  });
+  var logsLoaded=false;
+  $("#dMore").addEventListener("toggle",function(){
+    if(!this.open||logsLoaded)return;logsLoaded=true;
+    api("/api/logs?item="+encodeURIComponent(id)).then(function(d){
+      var logs=d.logs||[];
+      $("#dLogs").innerHTML=logs.length?logs.map(function(l){
+        return"<li>"+esc(fmtTime(l.created_at))+" · "+esc(l.message||l.kind||"")+"</li>"}).join("")
+        :"<li>还没有记录。</li>";
+    }).catch(function(e){
+      $("#dLogs").innerHTML="<li>"+esc(e.offline?"网络断了，日志暂时加载不了。":"日志加载失败。")+"</li>";
+    });
+  });
+}
+function confirmReceipt(it,btn){
+  busyBtn(btn,true,"正在确认…");
+  api("/api/items/"+it.id+"/ack",{method:"POST",body:{}})
+    .then(function(d){upsertLocal(d.item);syncQuiet();
+      toast("已确认收到「"+it.name+"」的提醒。");openDetail(it.id)})
+    .catch(function(e){busyBtn(btn,false);toast(e.message,{ms:4000,err:true})});
+}
+function addMonths(dateStr,months){
+  var p=dateStr.split("-").map(Number);
+  var target=new Date(p[0],p[1]-1+months,1);
+  var lastDay=new Date(target.getFullYear(),target.getMonth()+1,0).getDate();
+  var d=new Date(target.getFullYear(),target.getMonth(),Math.min(p[2],lastDay));
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+/* 续期选项逻辑：永远从原到期日往后算（提前续不丢剩余天数）；
+   已逾期则按所选周期整段滚动到未来，保留原到期日锚点，不从今天乱算；
+   月末钳位（1月31日+1个月=2月末，不溢到3月） */
+function renewDateFor(it,months){
+  var k=1,date=addMonths(it.expiry,months);
+  while(date<=todayStr()){k++;date=addMonths(it.expiry,months*k)}
+  return date;
+}
+/* 续期直接按计费周期对应，不再弹卡片选档：
+   计费周期已是必选（月付/季付/年付），点按钮就按周期续：月付→续期一月，
+   季付→续期一季，年付→续期一年；域名默认续期一年；
+   合同无计费周期，续期时选一年/两年/三年/自定义日期。
+   老事项没选过周期（或旧的一次性/其他）先去编辑里补选，再续。 */
+function suggestedRenewal(it){
+  var cycle=metaVal(it,"cycle");
+  if(it.type==="subscription"||it.type==="server"){
+    var months=cycle==="月付"?1:cycle==="季付"?3:cycle==="年付"?12:0;
+    if(!months)return{date:"",months:0,known:false,label:"续期"};
+    return{date:renewDateFor(it,months),months:months,known:true,
+      label:months===1?"续期一月":months===3?"续期一季":"续期一年"};
+  }
+  if(it.type==="contract")return{date:"",months:0,known:false,custom:true,label:"续期"};
+  return{date:renewDateFor(it,12),months:12,known:true,label:"续期一年"};
+}
+function submitRenew(it,date,btn){
+  busyBtn(btn,true,"正在续期…");
+  api("/api/items/"+it.id+"/renew",{method:"POST",body:{expiry:date}})
+    .then(function(d){upsertLocal(d.item);syncQuiet();
+      toast("「"+it.name+"」已续期到 "+fmtDate(date)+"。");
+      openDetail(it.id);
+    })
+    .catch(function(e){busyBtn(btn,false);toast(e.message,{ms:4000,err:true})});
+}
+function doRenew(it,btn){
+  if(it.type==="contract"){showContractRenew(it);return}
+  var sug=suggestedRenewal(it);
+  if(!sug.known){
+    toast("先选计费周期，续期按它直接对应。",{ms:4000,err:true});
+    openForm(it);return;
+  }
+  submitRenew(it,sug.date,btn);
+}
+/* 合同续期：一年/两年/三年点选直接续，自定义自己选新到期日；
+   都从原到期日往后算，提前续不丢天数 */
+function showContractRenew(it){
+  $("#renewSlot").innerHTML='<div class="contract-renew">'+
+    '<p class="renewhint">原到期日 '+esc(fmtDate(it.expiry))+' · 从原到期日往后算，提前续不丢天数</p>'+
+    '<div class="quick">'+
+    '<button type="button" class="btn" data-months="12">续期一年</button>'+
+    '<button type="button" class="btn" data-months="24">续期两年</button>'+
+    '<button type="button" class="btn" data-months="36">续期三年</button>'+
+    '<button type="button" class="btn" id="renewCustomBtn">自定义</button>'+
+    '<button type="button" class="btn" id="renewCancel">取消</button></div>'+
+    '<div id="renewCustom" hidden><div class="field" id="renewField" style="margin-top:14px">'+
+    '<label for="renewDate">续期到（新到期日）</label>'+
+    '<input type="date" id="renewDate" autocomplete="off" value="'+renewDateFor(it,12)+'">'+
+    '<p class="ferr" id="renewErr"></p></div>'+
+    '<div class="actions" style="margin-top:6px">'+
+    '<button type="button" class="btn" id="renewYes">确认续期</button></div></div></div>';
+  $$("#renewSlot .quick button[data-months]").forEach(function(b){
+    b.addEventListener("click",function(){
+      submitRenew(it,renewDateFor(it,Number(b.dataset.months)),b);
+    });
+  });
+  $("#renewCustomBtn").addEventListener("click",function(){
+    $("#renewCustom").hidden=false;$("#renewDate").focus();
+  });
+  $("#renewCancel").addEventListener("click",function(){$("#renewSlot").innerHTML=""});
+  $("#renewDate").addEventListener("input",function(){
+    $("#renewField").classList.remove("invalid");
+  });
+  $("#renewYes").addEventListener("click",function(){
+    var date=$("#renewDate").value;
+    var err=!isRealDate(date)?"请选择一个真实的新到期日。":
+      date<=todayStr()?"新到期日要晚于今天，续完不能还是逾期。":
+      date<=it.expiry?"新到期日要晚于原到期日。":"";
+    if(err){
+      $("#renewField").classList.add("invalid");
+      $("#renewErr").textContent=err;
+      $("#renewDate").focus();return;
+    }
+    submitRenew(it,date,this);
+  });
+}
+function toggleDone(id,btn,fromDetail){
+  var it=findItem(id);if(!it)return;
+  busyBtn(btn,true,it.done?"正在取消归档…":"正在归档…");
+  api("/api/items/"+id+"/done",{method:"POST",body:{done:!it.done}})
+    .then(function(d){upsertLocal(d.item);syncQuiet();
+      toast(it.done?"「"+it.name+"」已取消归档，继续守望。":"「"+it.name+"」已归档，不再提醒。");
+      if(fromDetail)openDetail(id);
+    })
+    .catch(function(e){busyBtn(btn,false);toast(e.message,{ms:4000,err:true})});
+}
+/* 删除：原型弹窗二次确认（叠在详情上）+ 10 秒撤销 Toast；
+   点遮罩/Esc/取消关弹窗直接回详情，详情整页不离开 */
+function confirmDelete(it){
+  openModal("<h2>确认删除该事项？</h2>"+
+    '<p class="del-info">「'+esc(it.name)+"」· 到期 "+esc(fmtDate(it.expiry))+"</p>"+
+    '<p class="del-note">确认后先进入 10 秒撤销窗口，期间可一键恢复；超时后事项与相关提醒一并删除，不可恢复。</p>'+
+    '<div class="actions"><button type="button" class="btn" id="delCancel">取消</button>'+
+    '<button type="button" class="btn danger" id="delYes">删除</button></div>',
+    "确认删除","delete-sheet");
+  $("#delCancel").addEventListener("click",closeModal);
+  $("#delYes").addEventListener("click",function(){
+    var btn=this;busyBtn(btn,true,"正在删除…");
+    var snapshot=JSON.parse(JSON.stringify(it));
+    api("/api/items/"+it.id,{method:"DELETE"})
+      .then(function(){
+        /* 先关弹窗、本地移除、立即弹撤销 Toast，再后台同步；
+           原来等全量刷新才弹 Toast，撤销窗口被网络延迟吃掉 */
+        closeModal();closeSheet();removeLocal(snapshot.id);
+        toast("已删除「"+snapshot.name+"」。",{ms:10000,actionLabel:"撤销",onAction:function(){
+          undoDelete(snapshot);
+        }});
+        syncQuiet();
+      })
+      .catch(function(e){busyBtn(btn,false);toast(e.message,{ms:4000,err:true})});
+  });
+}
+function undoDelete(snapshot){
+  api("/api/items/"+snapshot.id+"/undo",{method:"POST",body:{}})
+    .then(function(d){upsertLocal(d.item);syncQuiet();toast("已恢复「"+snapshot.name+"」。")})
+    .catch(function(e){syncQuiet();toast("撤销没有完成："+e.message,{ms:4000,err:true})});
+}
+/* ---------- 新增/编辑表单：字段字典动态生成 ---------- */
+function fieldHtml(f,val){
+  var id="f_"+f.k;
+  var input;
+  if(f.type==="select"){
+    input='<select id="'+id+'" data-k="'+f.k+'" autocomplete="off">'+f.options.map(function(o){
+      var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:(o||(f.req?"请选择":(f.k==="auto_renew"?"未开启":"未设置")));
+      return'<option value="'+esc(v)+'"'+(v===val?" selected":"")+">"+esc(t)+"</option>"}).join("")+"</select>";
+  }else{
+    input='<input id="'+id+'" data-k="'+f.k+'" type="'+(f.type==="date"?"date":f.type==="url"?"url":"text")+'"'+
+      ' value="'+esc(val)+'" placeholder="'+esc(f.ph||"")+'"'+
+      (f.type==="url"?' inputmode="url"':"")+' autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">';
+  }
+  return'<div class="field" data-field="'+f.k+'"><label for="'+id+'">'+esc(f.label)+(f.req?" *":"")+"</label>"+
+    input+'<p class="ferr" id="err_'+f.k+'"></p></div>';
+}
+function advanceOptions(current){
+  var opts=[
+    ["","使用全局默认设置（提前 30/7/1 天）"],
+    ["30,7,1,0","提前 30/7/1 天、当天、逾期后"],
+    ["7,1,0","提前 7/1 天、当天、逾期后"],
+    ["1,0","提前 1 天、当天、逾期后"],
+    ["0","到期当天、逾期后"]
+  ];
+  if(current&&!opts.some(function(o){return o[0]===current}))
+    opts.push([current,"自定义（"+advanceText(current)+"）"]);
+  return opts.map(function(o){
+    return'<option value="'+esc(o[0])+'"'+(o[0]===current?" selected":"")+">"+esc(o[1])+"</option>"}).join("");
+}
+function openForm(it){
+  var type=it?it.type:(state.view!=="all"?state.view:"subscription");
+  var saving=false;
+  function specificHtml(t,source){
+    var fields=FIELDS[t];
+    /* 原型布局：服务商/注册商/合同方首字段全宽，其余双列（套餐+计费周期、金额+自动续费…） */
+    var html=fieldHtml(fields[0],source?metaVal(source,fields[0].k):"");
+    for(var i=1;i<fields.length;i+=2){
+      html+='<div class="grid2">'+fieldHtml(fields[i],source?metaVal(source,fields[i].k):"")+
+        (fields[i+1]?fieldHtml(fields[i+1],source?metaVal(source,fields[i+1].k):""):"")+"</div>";
+    }
+    return html;
+  }
+  var formHtml=
+    "<h2>"+(it?"编辑事项":"新增事项")+"</h2>"+
+    '<div class="groupcard"><div class="typeswitch" id="typeSwitch" role="group" aria-label="事项类型">'+
+    Object.keys(TYPES).map(function(t){
+      return'<button type="button" data-type="'+t+'" aria-pressed="'+(t===type)+'"'+
+        (t===type?' class="on"':"")+">"+TYPES[t]+"</button>"}).join("")+"</div>"+
+    '<div class="field" data-field="name"><label for="f_name">名称 *</label>'+
+    '<input id="f_name" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="'+esc(it?it.name:"")+'" placeholder="例如：云服务器（香港）">'+
+    '<p class="ferr" id="err_name"></p></div>'+
+    '<div id="typeFields">'+specificHtml(type,it)+"</div>"+
+    '<div class="field" data-field="expiry"><label for="f_expiry">到期日 *</label>'+
+    '<input id="f_expiry" type="date" autocomplete="off" value="'+esc(it?it.expiry:"")+'">'+
+    '<p class="ferr" id="err_expiry"></p></div>'+
+    '<div class="field" data-field="advance"><label for="f_advance">提前提醒</label>'+
+    '<select id="f_advance" autocomplete="off">'+advanceOptions(it?(it.advance_days||""):"")+"</select>"+
+    '<p class="ferr" id="err_advance"></p></div>'+
+    '<div class="field" data-field="note"><label for="f_note">备注</label>'+
+    '<textarea id="f_note" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="想记的都写这">'+esc(it&&it.meta?it.meta.note||"":"")+"</textarea>"+
+    '<p class="ferr" id="err_note"></p></div>'+
+    '<p class="err" id="fErr" role="alert"></p></div>'+
+    '<div class="actions form-actions"><button type="button" class="btn" id="fCancel">取消</button>'+
+    '<button type="button" class="btn" id="fSave">保存</button></div>';
+  /* 新增/编辑都走原型弹窗：新增叠在首页上，编辑叠在详情上 */
+  var formRoot="#modalRoot";
+  openModal(formHtml,it?"编辑事项":"新增事项");
+  function bindClearErrors(scope){
+    $$(formRoot+" .field input,"+formRoot+" .field select,"+formRoot+" .field textarea").forEach(function(el){
+      if(el.dataset.bound)return;el.dataset.bound="1";
+      el.addEventListener("input",function(){
+        var f=el.closest(".field");if(f)f.classList.remove("invalid");
+        el.removeAttribute("aria-invalid");
+      });
+      el.addEventListener("change",function(){
+        var f=el.closest(".field");if(f)f.classList.remove("invalid");
+      });
+    });
+  }
+  bindClearErrors();
+  $$("#typeSwitch button").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(b.dataset.type===type)return;
+      type=b.dataset.type;
+      $$("#typeSwitch button").forEach(function(x){
+        x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",String(x===b))});
+      /* 切类型：通用字段保留，专属字段重置 */
+      $("#typeFields").innerHTML=specificHtml(type,null);
+      bindClearErrors();
+    });
+  });
+  $("#fCancel").addEventListener("click",closeModal);
+  function setError(k,msg){
+    var f=$(formRoot+' .field[data-field="'+k+'"]');
+    if(!f)return null;
+    f.classList.add("invalid");
+    var e=$("#err_"+k);if(e)e.textContent=msg;
+    var input=f.querySelector("input,select,textarea");
+    if(input)input.setAttribute("aria-invalid","true");
+    return input;
+  }
+  $("#fSave").addEventListener("click",function(){
+    if(saving)return;
+    var name=$("#f_name").value.trim(),expiry=$("#f_expiry").value;
+    var firstBad=null;
+    function check(k,bad,msg){if(bad&&!firstBad)firstBad=setError(k,msg);else if(bad)setError(k,msg)}
+    check("name",!name,"名称不能为空。");
+    check("name",name.length>60,"名称最多 60 字。");
+    check("name",type==="domain"&&!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i.test(name),
+      "域名事项的名称要填域名，如 example.com。");
+    check("note",$("#f_note").value.trim().length>500,"备注最多 500 字。");
+    check("expiry",!isRealDate(expiry),"请选择一个真实的到期日。");
+    var meta={};
+    FIELDS[type].forEach(function(f){
+      var el=$("#f_"+f.k),val=el?el.value.trim():"";
+      if(f.req)check(f.k,!val,f.k==="cycle"?"请选择计费周期，续期按它直接对应。":f.label+"不能为空。");
+      if(val&&f.type==="date")check(f.k,!isRealDate(val),f.label+"要是真实日期。");
+      if(val&&f.type==="url"){
+        var ok=false;
+        try{var u=new URL(/^https?:\/\//i.test(val)?val:"https://"+val);ok=!!u.hostname}catch(e){}
+        check(f.k,!ok,"管理链接格式不对，检查一下地址。");
+        if(ok&&!/^https?:\/\//i.test(val))val="https://"+val;
+      }
+      if(val)meta[f.k]=val;
+    });
+    if(firstBad){firstBad.scrollIntoView({block:"center"});firstBad.focus({preventScroll:true});return}
+    var note=$("#f_note").value.trim();
+    if(note)meta.note=note;
+    if(it&&it.type===type){
+      /* 同类型编辑保留字典外的旧字段（如自动核查结果） */
+      Object.keys(it.meta||{}).forEach(function(k){
+        if(!(k in meta)&&!FIELDS[type].some(function(f){return f.k===k})&&k!=="note")
+          meta[k]=it.meta[k];
+      });
+    }
+    var payload={type:type,name:name,expiry:expiry,
+      advance_days:$("#f_advance").value||null,meta:meta};
+    saving=true;
+    var btn=this;busyBtn(btn,true,it?"正在保存…":"正在加入…");
+    $("#fErr").textContent="";
+    var req=it?api("/api/items/"+it.id,{method:"POST",body:payload})
+              :api("/api/items",{method:"POST",body:payload});
+    req.then(function(d){upsertLocal(d.item);syncQuiet();
+        saving=false;
+        if(it){closeModal();openDetail(it.id);
+          toast("已保存「"+name+"」，列表已按到期日重新排序。");}
+        else{closeModal();
+          toast("「"+name+"」已加入守望，到期 "+fmtDate(expiry)+"。");}
+      })
+      .catch(function(e){
+        saving=false;busyBtn(btn,false);
+        /* 断网/失败：保留表单内容，不虚假成功 */
+        $("#fErr").textContent=e.offline
+          ?"网络断了，这次没有保存成功。填好的内容都在，恢复后点保存重试。"
+          :(e.message||"保存没有完成，再试一次。");
+      });
+  });
+}
+$("#fab").addEventListener("click",function(){openForm(null)});
+$("#deskAdd").addEventListener("click",function(){openForm(null)});
+
+/* ---------- 设置：默认节点 / 四渠道 / Webhook / 免打扰 / 测试 / 健康 / 会话 ---------- */
+function collectSettings(){
+  var sel=$$("#nodeChips button.on").map(function(b){return b.dataset.advance}).filter(function(v){return v!=="overdue"});
+  var overdueDaily=$$("#nodeChips button.on").some(function(b){return b.dataset.advance==="overdue"});
+  var quietOn=$("#quietSwitch").getAttribute("aria-checked")==="true";
+  /* 原型免打扰固定时段写在标题里、无时间选择器；已有自定义时段保留不丢 */
+  var quiet=quietOn?(state.prefs.quiet||"23:00-08:00"):"";
+  var inApp=$("#inAppSwitch").getAttribute("aria-checked")==="true";
+  var channels={};
+  CHANNELS.forEach(function(c){
+    channels[c.key]={enabled:$("#sw_"+c.key).getAttribute("aria-checked")==="true"};
+    (c.fields||[]).forEach(function(f){
+      var el=$("#ch_"+c.key+"_"+f.k);if(!el)return;
+      var v=el.value.trim();
+      if(f.secret||f.maskedKey){if(v)channels[c.key][f.k]=v} /* 密钥/地址留空 = 不修改已保存值 */
+      else channels[c.key][f.k]=v;
+    });
+  });
+  channels.webhook.platform=$("#ch_webhook_platform").value;
+  var url=$("#ch_webhook_url").value.trim();
+  if(url)channels.webhook.url=url; /* 留空 = 不修改已保存地址（页面只见脱敏形） */
+  var wsec=$("#ch_webhook_secret").value.trim();
+  if(wsec)channels.webhook.secret=wsec;
+  return{advance:sel.join(","),overdue_daily:overdueDaily,quiet:quiet,in_app:inApp,channels:channels};
+}
+function savePrefs(){
+  var payload=collectSettings();
+  if(!payload.advance&&!payload.overdue_daily){
+    var e=new Error("至少留一个提醒节点。");e.local=true;throw e;
+  }
+  if(payload.quiet&&!/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(payload.quiet)){
+    var e2=new Error("免打扰时段格式如 23:00-08:00。");e2.local=true;throw e2;
+  }
+  if(payload.channels.webhook.url){
+    var wu=null;try{wu=new URL(payload.channels.webhook.url)}catch(err){}
+    if(!wu||wu.protocol!=="https:"){
+      var e3=new Error("Webhook 地址需 https:// 开头，检查一下。");e3.local=true;throw e3;
+    }
+  }
+  if(payload.channels.qq.endpoint){
+    var qu=null;try{qu=new URL(payload.channels.qq.endpoint)}catch(err){}
+    if(!qu||qu.protocol!=="https:"){
+      var e4=new Error("QQ 发送端点地址需 https:// 开头，检查一下。");e4.local=true;throw e4;
+    }
+  }
+  ["from","to"].forEach(function(k){
+    var v=payload.channels.email[k];
+    if(v&&v.indexOf("@")<0){
+      var e5=new Error("邮件地址格式不对，检查一下。");e5.local=true;throw e5;
+    }
+  });
+  return api("/api/prefs",{method:"POST",body:payload}).then(function(d){
+    state.prefs=normPrefs(d.prefs||payload);
+    if(d.channel_health)state.channelHealth=normHealth(d.channel_health);
+    renderReceiptNotice();
+    return d;
+  },function(e){
+    if(e.data&&e.data.prefs)state.prefs=normPrefs(e.data.prefs);
+    if(e.data&&e.data.channel_health)state.channelHealth=normHealth(e.data.channel_health);
+    throw e;
+  });
+}
+/* 设置自动保存：节点/开关改完稍等即存，
+   渠道填写框失焦后存（避免打字一半触发 Webhook 连通测试）；状态小字如实报，
+   失败不假装成功，服务端已部分保存时把开关/节点同步回真实状态 */
+var autoSaveTimer=null,autoSaveInFlight=null,autoSaveQueued=false;
+function setAutoStatus(msg,bad){
+  var el=$("#sAuto");if(!el)return;
+  el.textContent=msg;el.classList.toggle("bad",!!bad);
+  if(!bad){var e=$("#sErr");if(e)e.textContent=""}
+}
+function syncSettingsUi(){
+  var p=state.prefs;
+  $$("#nodeChips button").forEach(function(b){
+    var on=b.dataset.advance==="overdue"?p.overdue_daily!==false
+      :(p.advance||"").split(",").indexOf(b.dataset.advance)>=0;
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+  });
+  CHANNELS.forEach(function(c){
+    var sw=$("#sw_"+c.key);
+    if(sw)sw.setAttribute("aria-checked",String(!!(p.channels[c.key]&&p.channels[c.key].enabled)));
+    var h=$("#health_"+c.key);if(h)h.innerHTML=healthText(c.key);
+    var cs=$("#cfgstat_"+c.key);
+    if(cs)cs.textContent=configStatusText(c.key);
+  });
+  var ia=$("#inAppSwitch");if(ia)ia.setAttribute("aria-checked",String(p.in_app!==false));
+  var qs=$("#quietSwitch");if(qs)qs.setAttribute("aria-checked",String(!!p.quiet));
+}
+function queueAutoSave(delay){
+  setAutoStatus("改动待自动保存…");
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer=setTimeout(function(){flushAutoSave().catch(function(){})},delay==null?350:delay);
+}
+function flushAutoSave(){
+  clearTimeout(autoSaveTimer);autoSaveTimer=null;
+  if(autoSaveInFlight){autoSaveQueued=true;return autoSaveInFlight}
+  setAutoStatus("正在自动保存…");
+  var p=Promise.resolve().then(function(){return savePrefs()}).then(function(){
+    syncSettingsUi();
+    var d=new Date();
+    setAutoStatus("已自动保存 · "+String(d.getHours()).padStart(2,"0")+":"+
+      String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0"));
+  },function(e){
+    revealChannelForError(e.message);
+    if(e.data&&e.data.prefs)syncSettingsUi(); /* 服务端已存部分：开关/节点回到真实状态 */
+    var msg=e.offline?"自动保存失败：网络断了，改动还在页面上，恢复后会自动重试。"
+      :("自动保存失败："+e.message);
+    setAutoStatus(msg,true);
+    var err=$("#sErr");if(err)err.textContent=msg;
+    throw e;
+  });
+  autoSaveInFlight=p.then(function(){autoSaveInFlight=null;
+      if(autoSaveQueued){autoSaveQueued=false;return flushAutoSave()}},
+    function(e){autoSaveInFlight=null;
+      if(autoSaveQueued){autoSaveQueued=false;return flushAutoSave()}
+      throw e});
+  return autoSaveInFlight;
+}
+function configStatusText(key){
+  var cfg=state.prefs.channels[key]||{};
+  return "配置状态："+(cfg.configured===true
+    ?"已配置。改动会自动保存，用下方「发送测试提醒」一次验证全部已开启渠道。"
+    :"尚未配置完整，填好会自动保存。");
+}
+function switchHtml(id,on,label){
+  return'<button type="button" class="switch" id="'+id+'" role="switch" aria-checked="'+!!on+'" '+
+    'aria-label="'+esc(label)+'"></button>';
+}
+function bindSwitch(el){
+  el.addEventListener("click",function(){
+    el.setAttribute("aria-checked",String(el.getAttribute("aria-checked")!=="true"));
+    queueAutoSave();
+  });
+}
+function setChannelOpen(key,open){
+  state.openChannel=open?key:null;
+  $$("#sheetRoot .channel").forEach(function(box){
+    var on=open&&box.dataset.channel===key;
+    box.classList.toggle("open",on);
+    var t=box.querySelector("[data-channel-toggle]");
+    var panel=box.querySelector(".cpanel");
+    if(t){t.setAttribute("aria-expanded",String(on));
+      var def=CHANNELS.filter(function(c){return c.key===box.dataset.channel})[0];
+      t.setAttribute("aria-label",(on?"折叠":"展开")+(def?def.label:"")+"配置");}
+    if(panel)panel.hidden=!on;
+  });
+}
+function revealChannelForError(msg){
+  if(!msg)return;
+  if(msg.indexOf("电报")>=0)setChannelOpen("telegram",true);
+  else if(msg.indexOf("Webhook")>=0)setChannelOpen("webhook",true);
+  else if(msg.indexOf("QQ")>=0)setChannelOpen("qq",true);
+  else if(msg.indexOf("邮件")>=0)setChannelOpen("email",true);
+}
+function openSettings(){
+  var p=state.prefs;
+  var quietParts=/^(\d{2}:\d{2})-(\d{2}:\d{2})$/.exec(p.quiet||"");
+  var quietOn=!!quietParts;
+  var nodePresets=[[30,"提前 30 天"],[7,"提前 7 天"],[1,"提前 1 天"],[0,"到期当天"],["overdue","逾期后每日"]];
+  var advSet=(parseAdvance(p.advance)||[]).map(String);
+  var channelsHtml=CHANNELS.map(function(c){
+    var cfg=p.channels[c.key]||{enabled:false};
+    var body="";
+    if(c.key==="webhook"){
+      body='<div class="grid2"><div class="field"><label for="ch_webhook_platform">Webhook 目标平台类型</label>'+
+        '<select id="ch_webhook_platform" autocomplete="off">'+WEBHOOK_PLATFORMS.map(function(w){
+          return'<option value="'+w[0]+'"'+(w[0]===(cfg.platform||"generic")?" selected":"")+">"+w[1]+"</option>"}).join("")+
+        "</select></div>"+
+        '<div class="field"><label for="ch_webhook_url">Webhook 地址'+
+        (cfg.url_masked?"（已保存："+esc(cfg.url_masked)+"，留空不修改）":"")+"</label>"+
+        '<input id="ch_webhook_url" type="url" value="" placeholder="https://…" autocomplete="off"></div></div>'+
+        '<div class="field"><label for="ch_webhook_secret">签名密钥（可选'+
+        (cfg.signature_configured?"，已保存，留空不修改":"")+'）</label>'+
+        '<input id="ch_webhook_secret" type="password" value="" placeholder="'+(cfg.platform==="feishu"?"飞书签名密钥":cfg.platform==="wecom"?"企业微信密钥（可选）":"通用 HMAC 密钥（可选）")+'" autocomplete="new-password"></div>';
+    }else{
+      body=(c.fields||[]).map(function(f){
+        var saved=f.secret?!!cfg[f.k+"_configured"]:(f.maskedKey?!!cfg[f.maskedKey]:false);
+        var val=(!f.secret&&!f.maskedKey&&cfg[f.k])?cfg[f.k]:"";
+        var label=f.label+(saved?"（已保存，留空不修改）":
+          (f.maskedKey&&cfg[f.maskedKey]?"（已保存："+esc(cfg[f.maskedKey])+"，留空不修改）":""));
+        return'<div class="field"><label for="ch_'+c.key+"_"+f.k+'">'+esc(label)+"</label>"+
+          '<input id="ch_'+c.key+"_"+f.k+'" type="'+(f.secret?"password":(f.type||"text"))+'" value="'+esc(val)+
+          '" placeholder="'+esc(f.ph||"")+'" autocomplete="'+(f.secret?"new-password":"off")+'"></div>';
+      }).join("");
+    }
+    body+='<p class="health" id="cfgstat_'+c.key+'">'+configStatusText(c.key)+"</p>";
+    var open=state.openChannel===c.key;
+    return'<div class="channel'+(open?" open":"")+'" data-channel="'+c.key+'"><div class="chead">'+
+      '<button type="button" class="ctoggle" data-channel-toggle="'+c.key+'" aria-expanded="'+open+
+      '" aria-controls="cpanel_'+c.key+'" aria-label="'+(open?"折叠":"展开")+c.label+'配置">'+
+      '<span class="ct"><b>'+c.label+'</b><span class="cbadge">'+c.badge+"</span><span>"+c.desc+"</span></span>"+
+      '<span class="chevron" aria-hidden="true">›</span></button>'+
+      switchHtml("sw_"+c.key,cfg.enabled,c.label+"开关")+"</div>"+
+      '<div class="cpanel" id="cpanel_'+c.key+'"'+(open?"":" hidden")+">"+
+      (body?'<div class="cbody">'+body+"</div>":"")+
+      '<p class="health" id="health_'+c.key+'">'+healthText(c.key)+"</p></div></div>";
+  }).join("");
+  openSheet(
+    "<h2>设置提醒</h2>"+
+    '<p class="autosave" id="sAuto" role="status">改动会自动保存，不用点保存。</p>'+
+    '<div class="setgroup"><h3>默认提醒节点</h3>'+
+    '<div class="nodechips" id="nodeChips" role="group" aria-label="默认提醒节点">'+nodePresets.map(function(n){
+      var on=n[0]==="overdue"?p.overdue_daily!==false:advSet.indexOf(String(n[0]))>=0;
+      return'<button type="button" data-advance="'+n[0]+'" aria-pressed="'+on+'"'+(on?' class="on"':"")+">"+
+        n[1]+"</button>"}).join("")+"</div>"+
+    '<p class="hint">节点点选即自动保存。「逾期后每日」开启时，逾期后每天发送提醒，直至事项归档或提醒关闭；关掉后逾期不再每日提醒。至少留一个节点。单事项可在编辑时自定义提前节点。</p></div>'+
+    '<div class="setgroup"><h3>提醒渠道（四渠道）</h3>'+
+    '<p class="hint">点一个渠道展开填写，再点一下折叠。开关和填写都会自动保存；填好后用下方「发送测试提醒」一次验证全部已开启渠道。密钥只存在服务端，页面不回显，留空表示不修改已保存的。以前在 Cloudflare 变量里配过的也会被识别。</p>'+
+    '<div class="channels">'+channelsHtml+
+    /* 原型：应用内通知 / 基础层：打开拾光即可查看，不计入四渠道通知体系；
+       免打扰时段 23:00–08:00 / 全部渠道（含当日与逾期）均不绕过，合并至 08:00 晨间汇总，已逾期优先呈现。
+       两行在四渠道卡末尾、Webhook 之后，不另设分区，免打扰无时间选择器 */
+    '<div class="channel setrow" data-channel="inapp"><div class="chead">'+
+    '<div class="ct"><b>应用内通知</b><span>基础层：打开拾光即可查看，不计入四渠道通知体系</span></div>'+
+    switchHtml("inAppSwitch",p.in_app!==false,"应用内通知开关")+"</div></div>"+
+    '<div class="channel setrow" data-channel="quiet"><div class="chead">'+
+    '<div class="ct"><b>免打扰时段 '+(quietParts?quietParts[1]+"–"+quietParts[2]:"23:00–08:00")+"</b>"+
+    "<span>全部渠道（含当日与逾期）均不绕过，合并至 "+(quietParts?quietParts[2]:"08:00")+" 晨间汇总，已逾期优先呈现</span></div>"+
+    switchHtml("quietSwitch",quietOn,"免打扰开关")+"</div></div>"+
+    "</div></div>"+
+    /* 原型设置页收尾：防遗漏机制（四条列表+发送测试提醒）→ 会话与设备（无编号，
+       记住此设备开关行→三条列表→锁定并忘记此设备）；原型没有保存按钮，改自动保存 */
+    '<div class="setgroup"><h3>防遗漏机制</h3><ul class="mechlist">'+
+    '<li>服务端定时检查任务，任务状态持久化（定时扫描'+(state.prefs.cron_configured?"已启用":"未启用，待配置闹钟 Worker")+'）</li>'+
+    '<li>同一节点幂等发送，避免重复发送</li>'+
+    '<li>发送失败自动重试并告警</li>'+
+    '<li>未确认的临近到期提醒自动提升通知等级</li></ul>'+
+    '<button type="button" class="btn mechbtn" id="sTestAll">发送测试提醒</button>'+
+    '<p class="mechres" id="sTestAllRes" role="status"></p></div>'+
+    '<div class="setgroup"><h3>会话与设备</h3>'+
+    '<div class="sessionrow"><div class="st"><b>记住此设备</b>'+
+    '<span id="rememberState">'+(state.remember
+      ?"已记住 · 30 天内打开直达首页"
+      :"未记住 · 关闭浏览器后须重新验证")+"</span></div>"+
+    switchHtml("rememberSwitch",state.remember,"记住此设备开关")+"</div>"+
+    '<ul class="mechlist">'+
+    '<li>点击首页锁定图标：立即锁定并忘记此设备</li>'+
+    '<li>修改口令后：全部已记住设备会话失效</li>'+
+    '<li>连续 5 次口令错误：锁定验证 15 分钟</li></ul>'+
+    '<button type="button" class="btn mechbtn" id="sForget">锁定并忘记此设备</button></div>'+
+    '<p class="err" id="sErr" role="alert"></p>',
+    "设置提醒",null,{backOnly:true});
+  /* 四渠道折叠：点渠道行展开配置，再点折叠；一次只展开一个，开关点击不触发展开 */
+  $$("#sheetRoot [data-channel-toggle]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var key=b.dataset.channelToggle;
+      setChannelOpen(key,state.openChannel!==key);
+    });
+  });
+  $$("#nodeChips button").forEach(function(b){
+    b.addEventListener("click",function(){
+      /* 逾期后每日和其它节点一样可点选开关；至少留一个节点 */
+      var turningOff=b.classList.contains("on");
+      if(turningOff&&$$("#nodeChips button.on").length<=1){
+        setAutoStatus("至少留一个提醒节点，这个不能再关了。",true);
+        toast("至少留一个提醒节点。",{err:true});
+        return;
+      }
+      b.classList.toggle("on");
+      b.setAttribute("aria-pressed",String(b.classList.contains("on")));
+      queueAutoSave();
+    });
+  });
+  $$("#sheetRoot .switch").forEach(function(el){if(el.id!=="rememberSwitch")bindSwitch(el)});
+  /* 渠道填写框：失焦（change）后自动保存，不在打字中途存 */
+  $$("#sheetRoot .cpanel input, #sheetRoot .cpanel select").forEach(function(el){
+    el.addEventListener("change",function(){
+      if(el.id==="ch_webhook_platform"){var sec=$("#ch_webhook_secret");if(sec)sec.placeholder=el.value==="feishu"?"飞书签名密钥":el.value==="wecom"?"企业微信密钥（可选）":"通用 HMAC 密钥（可选）"}
+      queueAutoSave(500)});
+  });
+  $("#sForget").addEventListener("click",function(){lock(true)});
+  /* 防遗漏「发送测试提醒」（唯一的发送测试）：先自动保存当前设置，再对全部已开启渠道真发一条，
+     结果如实显示（未配置/未开启不假装成功） */
+  $("#sTestAll").addEventListener("click",function(){
+    var btn=this,res=$("#sTestAllRes");
+    busyBtn(btn,true,"正在发送…");res.textContent="先自动保存当前设置，再向已开启渠道发送真实测试…";
+    Promise.resolve().then(function(){return flushAutoSave()})
+      .then(function(){return api("/api/test-notify",{method:"POST",body:{}})})
+      .then(function(d){
+        if(d.channel_health)state.channelHealth=normHealth(d.channel_health);
+        var names={telegram:"电报",qq:"QQ",email:"邮件",webhook:"Webhook"};
+        var parts=Object.keys(d.results||{}).map(function(k){
+          var r=d.results[k];
+          var s=names[k]+"："+(r.ok?"已发送":r.status==="disabled"?"未开启":r.status==="unconfigured"?"尚未配置完整":"发送失败");
+          if(k==="telegram"&&r.webhook)s+=r.webhook.ok?"，按钮回调已注册":"，按钮回调注册失败";
+          return s;
+        });
+        res.textContent=(d.message||"测试完成。")+(parts.length?"（"+parts.join("；")+"）":"");
+      })
+      .catch(function(e){
+        revealChannelForError(e.message);
+        res.textContent=e.offline?"网络断了，测试提醒没有发出去。":("发送测试提醒失败："+e.message);
+      })
+      .then(function(){busyBtn(btn,false)});
+  });
+  /* 会话与设备「记住此设备」开关：立即生效（服务端改当前会话+Cookie），失败回滚 */
+  $("#rememberSwitch").addEventListener("click",function(){
+    var el=this,on=el.getAttribute("aria-checked")!=="true";
+    el.setAttribute("aria-checked",String(on));el.disabled=true;
+    api("/api/session/remember",{method:"POST",body:{remember:on}})
+      .then(function(d){
+        state.remember=!!d.remember;
+        $("#rememberState").textContent=state.remember
+          ?"已记住 · 30 天内打开直达首页":"未记住 · 关闭浏览器后须重新验证";
+        toast(state.remember?"已记住此设备，30 天内打开直达首页。":"已取消记住，关闭浏览器后须重新验证。");
+      })
+      .catch(function(e){
+        el.setAttribute("aria-checked",String(!on));
+        toast(e.offline?"网络断了，记住此设备没有改成功。":"记住此设备没有改成功："+e.message,{err:true});
+      })
+      .then(function(){el.disabled=false});
+  });
+}
+$("#settingsBtn").addEventListener("click",function(){state.openChannel=null;openSettings()});
+$("#lockBtn").addEventListener("click",function(){lock(false)});
+function lock(forget){
+  var done=function(msg){
+    closeModal();closeSheet();state.loaded=false;state.items=[];state.setup=true;
+    if(forget)state.remember=false;
+    showGate(msg);
+  };
+  api("/api/logout",{method:"POST",body:forget?{forget:true,remember:false}:{}})
+    .then(function(){done(forget?"已忘记此设备，下次打开需要重新输入口令。":"已锁定。")})
+    .catch(function(e){
+      if(e.offline)done("已在本页锁定；网络断了，服务器会话可能还没失效，恢复后请再锁定一次。");
+      else done("已锁定。");
+    });
+}
+
+/* ---------- 启动 ---------- */
+function boot(){
+  return api("/api/status").then(function(d){
+    state.setup=!!d.setup;
+    state.remember=!!d.remember;
+    if(d.authed)return enterApp();
+    showGate();
+  }).catch(function(e){
+    state.setup=true;showGate();
+    $("#gateErr").textContent=e.offline
+      ?"网络断了，暂时连不上拾光，恢复后刷新重试。":"暂时连不上拾光，稍后刷新重试。";
+  });
+}
+boot();
+</script>
+</body>
+</html>
