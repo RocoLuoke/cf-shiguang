@@ -8,6 +8,19 @@
 
 *Liquid-glass interface with fictional demo data. 液态玻璃界面，示意数据。*
 
+## Table of Contents · 目录
+
+- [Why Shiguang · 为什么做拾光](#why-shiguang--为什么做拾光)
+- [How reminders flow · 提醒是怎么跑的](#how-reminders-flow--提醒是怎么跑的)
+- [API · 接口一览](#api--接口一览)
+- [Design · 设计](#design--设计)
+- [Features · 功能](#features--功能)
+- [Deploy · 部署](#deploy--部署)
+- [Security · 安全说明](#security--安全说明)
+- [Development · 开发](#development--开发)
+- [Operations · 运维指南](docs/OPERATIONS.md)
+- [License](#license)
+
 ## Why Shiguang · 为什么做拾光
 
 Every subscription, domain, server and contract carries a quiet expiry date. Miss one and a domain lapses, a server is reclaimed, a membership silently renews at full price. Shiguang — "picking up light" — is a small lighthouse for those dates: you register each item once, and it watches the calendar for you, knocking on Telegram, QQ, email or your own webhook 30, 7, 1 and 0 days before the deadline, then every day after until you act. Renew in one tap, archive what ends, and let the glass hourglass keep the sand.
